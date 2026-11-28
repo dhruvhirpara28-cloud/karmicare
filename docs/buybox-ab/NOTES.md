@@ -531,6 +531,32 @@ when the last path part is the handle (`getCurrentPathLoop`).
       VOORSTEL hard-coded). `qty_check`: titles "One-time · 3 Duos", "Eenmalig · 2 duo's", "Achat unique ·
       2 duos", purchases unchanged. Theme Check exit 0; template JSON valid.
 
+42. **The desk's four low-priority points** (task_d6e2b03cd598, 28 Nov; its read of the purchase path found
+    no money bug). Each reproduced first with `preview/desk_checks.py`, `shots/desk-checks.json`.
+    1. **Close race, (i) sheet and plan dialog.** Reproduced: close and reopen in one turn, and 1 s later
+       the reopened sheet (and the reopened Year panel on a phone, which closes through `KCSheet.close`) was
+       closed by the pending 400 ms timer: the new content replaces the old, so its `animationend` never
+       comes. Not reachable by a tap (the page is inert while the closing sheet is still modal), only by
+       code. Fixed: `closeSheet` keeps its pending close on the dialog; `open()` and `kcOpenPlanDialog`
+       drop it (`KCSheet.cancelClose`). After: both stay open and locked.
+    2. **Loop update while the Year panel is open.** Reproduced: with 60-Day selected, one Loop description
+       update (`updateLoopSellingPlanDescriptionUI`) removed the panel's Welcome Kit section (1 → 0).
+       Fixed: `updateWelcomeKitUI` leaves the plan dialog's own section alone. After: 1 → 1.
+    3. **Link layout and Loop admin "one-time at bottom".** Confirmed: before v2 (c8dc989) the Link layout
+       hid only the top position; now it hides both. No loss: in the Link layout the one-time purchase is
+       the Try once link, which still shows and buys 1 Duo with no plan ("Subscription Name" cleared,
+       "Buybox layout: link"); the card layout moves the option back on top and shows it. Before v2 the
+       setting would have shown Loop's own one-time card under the plans next to the link. Awake and Asleep
+       (`templates/product.json`) have no Loop block. No change.
+    4. **Settings parsing.** Confirmed as the desk read it. Changed: `plans_as_link` / `plan_compare_once`
+       take IDs separated by commas, spaces or new lines; a badge or panel line without "ID:" is still
+       dropped (the ID is how the plan is found) but now says so once in the console; the schema info of
+       the four settings says so, including "every translation keeps the ID and colon". The first "|"
+       still starts the panel text after a heading (documented). For the copy lane: its validator could
+       check that each NL/FR line keeps the EN line's "ID:".
+    - Regressions: `sheet_check` (every (i) on phones, outside click, Esc, panel close, 1440),
+      `year_direct_check`, `qty_check` pass; published extras parse as before. Theme Check exit 0.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the

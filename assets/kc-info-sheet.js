@@ -7,7 +7,8 @@
  *
  * window.KCSheet.close(dialog) closes a bottom sheet after its slide down: the dialog's CSS gives
  * `.is-closing` its animation (a phone, motion allowed), else it closes at once. The side panel uses it
- * too (assets/loop-widget.js).
+ * too (assets/loop-widget.js). window.KCSheet.cancelClose(dialog) drops a close still sliding, for a
+ * dialog opened again meanwhile.
  */
 (function () {
   'use strict';
@@ -20,11 +21,22 @@
     if (!dialog.open || dialog.classList.contains('is-closing')) return;
     var inner = dialog.firstElementChild;
     var done = false;
+    var timer = null;
+    // The pending close given up: done, or the dialog opened again before its slide ended
+    function stop() {
+      done = true;
+      clearTimeout(timer);
+      if (inner) inner.removeEventListener('animationend', onEnd);
+      if (dialog.kcCancelClose === stop) dialog.kcCancelClose = null;
+    }
     function finish() {
       if (done) return;
-      done = true;
+      stop();
       dialog.classList.remove('is-closing');
       dialog.close();
+    }
+    function onEnd(event) {
+      if (event.target === inner) finish();
     }
     // A closing animation is one that .is-closing starts: the opening one (the side panel from the
     // right on wider screens) does not count
@@ -35,16 +47,19 @@
       finish();
       return;
     }
-    inner.addEventListener('animationend', function onEnd(event) {
-      if (event.target !== inner) return;
-      inner.removeEventListener('animationend', onEnd);
-      finish();
-    });
+    // Opened again before the slide ends (open() below, the plan dialog in assets/loop-widget.js): that
+    // opening drops this close, so the timer cannot close it (the desk's read, 28 Nov; as Astra R8)
+    dialog.kcCancelClose = stop;
+    inner.addEventListener('animationend', onEnd);
     // Never left open if the animation does not run to its end
-    setTimeout(finish, 400);
+    timer = setTimeout(finish, 400);
   }
 
-  window.KCSheet = { close: closeSheet };
+  function cancelClose(dialog) {
+    if (dialog && typeof dialog.kcCancelClose === 'function') dialog.kcCancelClose();
+  }
+
+  window.KCSheet = { close: closeSheet, cancelClose: cancelClose };
 
   // The words next to the (i): a pill's text, a receipt row's or a table row's label
   function labelOf(tip) {
@@ -121,6 +136,7 @@
       text.appendChild(p);
     }
     inner.appendChild(text);
+    cancelClose(dialog);
     dialog.replaceChildren(inner);
     dialog.classList.remove('is-closing');
     document.documentElement.classList.add('kc-info-sheet-open');
