@@ -459,6 +459,10 @@ when the last path part is the handle (`getCurrentPathLoop`).
     one turn) at 1440: dialog open, observer present, page locked, body padding 245 px = footer 221 + 24.
     Theme Check exit 0.
 
+37. **Astra R9** (`docs/buybox-ab/review/ASTRA-R9.md`): **ready**, 0 findings. R8's race resolved in panel
+    and popup at 1440 and 390; every ordinary close path (Esc, outside click, close button, the purchase's
+    failure close, pageshow) still frees the page, disconnects the observer and returns focus.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the
