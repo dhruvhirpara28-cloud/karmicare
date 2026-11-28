@@ -426,6 +426,11 @@ when the last path part is the handle (`getCurrentPathLoop`).
       pageshow from cache = dialog closed, no lock. The comparison table's 60-Day button still buys the
       plan with its kit (buy() refactor). Theme Check exit 0; `node --check`.
 
+34. **Astra R7** (`docs/buybox-ab/review/ASTRA-R7.md`): **ready**, 0 findings. All three R6 fixes reproduced
+    and resolved; buyProblem()/buy()/canBuy() equal to the old checks over 672 cases; panel and popup
+    payloads, Link rollback, comparison table purchases and feedback unchanged. Local preview scope, no
+    real cart.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the
