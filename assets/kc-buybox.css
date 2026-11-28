@@ -435,9 +435,89 @@ html.kc-plan-dialog-open {
   overflow: auto;
   /* Scrolling to the end of the panel does not carry on to the page */
   overscroll-behavior: contain;
-  /* Room at the end for the glass footer over it (its padding, the button, a gap) */
+  /* Room at the end for the glass footer over it and a gap: its measured height (the receipt grows it,
+     assets/loop-widget.js), else its padding and the button */
   padding: var(--kc-responsive-spacing-layout-lg) var(--kc-responsive-spacing-layout-lg)
-    calc(var(--kc-responsive-spacing-layout-md) + var(--kc-responsive-size-button-lg-height) + 2 * var(--kc-responsive-spacing-layout-lg));
+    calc(var(--kc-plan-footer-height, calc(var(--kc-responsive-spacing-layout-md) + var(--kc-responsive-size-button-lg-height) + var(--kc-responsive-spacing-layout-lg))) + var(--kc-responsive-spacing-layout-lg));
+}
+
+/* The buybox receipt for the dialog's plan above its button (assets/loop-widget.js kcPlanDialogReceipt,
+   Victor 28 Nov): the buybox's own rows and type, without its top rule and spacing. From 750 px every row
+   shows; on a phone only Total today, with a chevron that opens the reward rows above it. */
+.kc-buybox .kc-pricing-summary.kc-plan-dialog__receipt {
+  display: block;
+  margin: 0 0 var(--kc-responsive-spacing-layout-sm);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.kc-buybox .kc-plan-dialog__receipt .kc-pricing-summary__rewards {
+  margin-bottom: var(--kc-responsive-spacing-layout-xs);
+}
+
+.kc-buybox .kc-plan-dialog__receipt .kc-pricing-summary__total-row {
+  align-items: center;
+  gap: var(--kc-responsive-spacing-layout-xs);
+  margin: 0;
+}
+
+.kc-buybox .kc-plan-dialog__receipt .kc-pricing-summary__label {
+  margin-right: auto;
+}
+
+.kc-buybox .kc-plan-dialog__receipt .kc-pricing-summary__sub-row {
+  margin-bottom: 0;
+}
+
+.kc-buybox .kc-plan-dialog__receipt-toggle {
+  display: none;
+}
+
+@media screen and (max-width: 749px) {
+  .kc-buybox .kc-plan-dialog__receipt:not(.is-open) .kc-pricing-summary__rewards {
+    display: none !important;
+  }
+
+  .kc-buybox .kc-plan-dialog__receipt-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--kc-shape-radius-full, 999px);
+    background: transparent;
+    color: var(--kc-buybox-text);
+    cursor: pointer;
+  }
+
+  .kc-buybox .kc-plan-dialog__receipt-toggle .kc-icon {
+    width: var(--kc-responsive-size-icon-sm);
+    height: var(--kc-responsive-size-icon-sm);
+    transition: transform 0.2s ease;
+  }
+
+  .kc-buybox .kc-plan-dialog__receipt.is-open .kc-plan-dialog__receipt-toggle .kc-icon {
+    transform: rotate(180deg);
+  }
+
+  .kc-buybox .kc-plan-dialog__receipt-toggle:focus-visible {
+    outline: var(--kc-shape-stroke-medium) solid var(--kc-mapped-border-focus-strong);
+    outline-offset: 2px;
+  }
+
+  /* "/ year" stays under the price, clear of the chevron */
+  .kc-buybox .kc-plan-dialog__receipt:has(.kc-plan-dialog__receipt-toggle) .kc-pricing-summary__sub-row {
+    padding-right: calc(32px + var(--kc-responsive-spacing-layout-xs));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-buybox .kc-plan-dialog__receipt-toggle .kc-icon {
+    transition: none;
+  }
 }
 
 /* The button's footer is glass over the scrolling content (Victor, 27 Nov), as the sticky bar and the

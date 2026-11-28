@@ -2115,9 +2115,14 @@ function loopShowWelcomeKitProductPopup(title, image, price, comparePrice) {
 function checkPlanQualifiesForWelcomeKit(productId) {
     const sellingPlanId = String(window.loopProps?.[productId]?.sellingPlanId || "");
     if (!sellingPlanId || determineOneTimeOrderLoop(productId)) return false;
+    return kcPlanGetsWelcomeKit(sellingPlanId);
+}
 
+// KC: whether a plan gets the Welcome Kit, by selling plan ID (the block's Welcome Kit plan IDs, blank =
+// every subscription); the selected plan's check above and the plan dialog's receipt use it
+function kcPlanGetsWelcomeKit(sellingPlanId) {
     const dataEl = document.querySelector("#loop-welcome-kit-data");
-    if (!dataEl) return false;
+    if (!dataEl || !sellingPlanId) return false;
 
     const entries = (dataEl.dataset.plans || "").split(",").map(p => p.trim()).filter(Boolean);
     const planIds = entries.filter(p => /^\d+$/.test(p));
@@ -2125,7 +2130,7 @@ function checkPlanQualifiesForWelcomeKit(productId) {
         window.kcWelcomeKitPlansWarned = true;
         console.warn("[KC plans] Welcome Kit plan IDs: ignoring entries that are not selling plan IDs", entries);
     }
-    return planIds.length === 0 || planIds.includes(sellingPlanId);
+    return planIds.length === 0 || planIds.includes(String(sellingPlanId));
 }
 
 function updateWelcomeKitUI(productId) {
@@ -2746,17 +2751,9 @@ function updateKcPricingSummary(productId, variant) {
         }
 
         if (interval) {
-            const intervalMap = { day: 'day', week: 'week', month: 'month', year: 'year' };
-            const base = intervalMap[interval] || interval;
-            // KC: the attribute per unit and number, e.g. kcPerDays / kcBilledDays (kc.receipt.per_days)
-            const kcUnit = intervalMap[interval] ? base.charAt(0).toUpperCase() + base.slice(1) + (intervalCount === 1 ? '' : 's') : '';
-
-            // Interval label on right: "/ year", "/ 8 weeks", etc.
-            if (intervalCount === 1) {
-                intervalLabel = kcReceiptText(kcUnit && `kcPer${kcUnit}`, `/ ${base}`);
-            } else {
-                intervalLabel = kcReceiptText(kcUnit && `kcPer${kcUnit}`, `/ ${intervalCount} ${base}s`, { count: intervalCount });
-            }
+            // Interval label on right: "/ year", "/ 8 weeks", etc.; "Billed yearly" under the total
+            const intervalLabels = kcReceiptIntervalLabels(summaryEl, interval, intervalCount);
+            intervalLabel = intervalLabels.per;
 
             // Per-brushing calculation (dynamically driven by data-duos and data-brushings)
             let duosCount = 1;
@@ -2779,19 +2776,8 @@ function updateKcPricingSummary(productId, variant) {
             const totalBrushings = duosCount * brushingsPerDuo;
 
             if (totalBrushings > 0) {
-                const perBrushingCents = Math.round(sellingPlanPrice / totalBrushings);
-                const perBrushingFormatted = loopFormatMoney(perBrushingCents, true);
-
-                let billedLabel = '';
-                if (intervalCount === 1 && interval === 'year') {
-                    billedLabel = 'Billed yearly';
-                } else if (intervalCount === 1) {
-                    billedLabel = `Billed every ${base}`;
-                } else {
-                    billedLabel = `Billed every ${intervalCount} ${base}s`;
-                }
                 // Figma receipt: "Billed every 60 days" (the per-brushing price is on the plan card)
-                perBrushingLabel = kcReceiptText(kcUnit && `kcBilled${kcUnit}`, billedLabel, { count: intervalCount });
+                perBrushingLabel = intervalLabels.billed;
             }
         }
     } catch (e) {
@@ -2855,57 +2841,82 @@ function updateKcPricingSummary(productId, variant) {
         }
 
         if (rewardsBlock) {
-            let hasRewards = false;
-
-            const careCreditRow = rewardsBlock.querySelector('.kc-care-credit-row');
-            if (careCreditRow) {
-                if (careCreditCents > 0) {
-                    const valueEl = careCreditRow.querySelector('.kc-care-credit-value');
-                    if (valueEl) valueEl.textContent = loopFormatMoney(careCreditCents, true);
-                    careCreditRow.style.display = 'flex';
-                    hasRewards = true;
-                } else {
-                    careCreditRow.style.display = 'none';
-                }
-            }
-
-            const checkupRow = rewardsBlock.querySelector('.kc-checkup-reward-row');
-            if (checkupRow) {
-                if (checkupRewardStr) {
-                    const valueEl = checkupRow.querySelector('.kc-checkup-reward-value');
-                    if (valueEl) valueEl.textContent = checkupRewardStr;
-                    checkupRow.style.display = 'flex';
-                    hasRewards = true;
-                } else {
-                    checkupRow.style.display = 'none';
-                }
-            }
-
-            // "Welcome Kit on first order (value €21) … FREE", only for plans that get the kit
-            const kitRow = rewardsBlock.querySelector('.kc-welcome-kit-row');
-            if (kitRow) {
-                const kitValueCents = getWelcomeKitValueCents();
-                if (kitValueCents > 0 && checkPlanQualifiesForWelcomeKit(productId)) {
-                    const labelEl = kitRow.querySelector('.kc-welcome-kit-label');
-                    if (labelEl) {
-                        const template = labelEl.dataset.template || labelEl.textContent;
-                        labelEl.dataset.template = template;
-                        labelEl.textContent = template.replace('[value]', loopFormatMoney(kitValueCents, true));
-                    }
-                    kitRow.style.display = 'flex';
-                    hasRewards = true;
-                } else {
-                    kitRow.style.display = 'none';
-                }
-            }
-
-            rewardsBlock.style.display = hasRewards ? 'block' : 'none';
+            kcFillReceiptRewards(rewardsBlock, careCreditCents, checkupRewardStr, checkPlanQualifiesForWelcomeKit(productId));
         }
     }
 
     updateKcPlanButtonLabel(productId, isOneTime);
     kcUpdatePromises(productId, isOneTime);
     summaryEl.style.display = 'block';
+}
+
+// KC: the receipt's "/ year" and "Billed yearly" (or "/ 60 days", "Billed every 60 days") for a billing
+// interval, in the page language: kc.receipt.* on the summary (snippets/kc-receipt-labels.liquid), e.g.
+// kcPerDays / kcBilledDays, English where an attribute is missing. The buybox receipt and the plan
+// dialog's receipt use it.
+function kcReceiptIntervalLabels(summaryEl, interval, intervalCount) {
+    const intervalMap = { day: 'day', week: 'week', month: 'month', year: 'year' };
+    const base = intervalMap[interval] || interval;
+    const kcUnit = intervalMap[interval] ? base.charAt(0).toUpperCase() + base.slice(1) + (intervalCount === 1 ? '' : 's') : '';
+    const per = intervalCount === 1
+        ? kcLabelText(summaryEl, kcUnit && `kcPer${kcUnit}`, `/ ${base}`)
+        : kcLabelText(summaryEl, kcUnit && `kcPer${kcUnit}`, `/ ${intervalCount} ${base}s`, { count: intervalCount });
+    let billed;
+    if (intervalCount === 1 && interval === 'year') billed = 'Billed yearly';
+    else if (intervalCount === 1) billed = `Billed every ${base}`;
+    else billed = `Billed every ${intervalCount} ${base}s`;
+    return { per, billed: kcLabelText(summaryEl, kcUnit && `kcBilled${kcUnit}`, billed, { count: intervalCount }) };
+}
+
+// KC: the receipt's reward rows: Care Credit back, the Dental Check-up Reward, "Welcome Kit on first order
+// (value €21) … FREE" (only for a plan that gets the kit); the block hides when none shows. The buybox
+// receipt and the plan dialog's receipt use it.
+function kcFillReceiptRewards(rewardsBlock, careCreditCents, checkupRewardStr, getsWelcomeKit) {
+    let hasRewards = false;
+
+    const careCreditRow = rewardsBlock.querySelector('.kc-care-credit-row');
+    if (careCreditRow) {
+        if (careCreditCents > 0) {
+            const valueEl = careCreditRow.querySelector('.kc-care-credit-value');
+            if (valueEl) valueEl.textContent = loopFormatMoney(careCreditCents, true);
+            careCreditRow.style.display = 'flex';
+            hasRewards = true;
+        } else {
+            careCreditRow.style.display = 'none';
+        }
+    }
+
+    const checkupRow = rewardsBlock.querySelector('.kc-checkup-reward-row');
+    if (checkupRow) {
+        if (checkupRewardStr) {
+            const valueEl = checkupRow.querySelector('.kc-checkup-reward-value');
+            if (valueEl) valueEl.textContent = checkupRewardStr;
+            checkupRow.style.display = 'flex';
+            hasRewards = true;
+        } else {
+            checkupRow.style.display = 'none';
+        }
+    }
+
+    const kitRow = rewardsBlock.querySelector('.kc-welcome-kit-row');
+    if (kitRow) {
+        const kitValueCents = getWelcomeKitValueCents();
+        if (kitValueCents > 0 && getsWelcomeKit) {
+            const labelEl = kitRow.querySelector('.kc-welcome-kit-label');
+            if (labelEl) {
+                const template = labelEl.dataset.template || labelEl.textContent;
+                labelEl.dataset.template = template;
+                labelEl.textContent = template.replace('[value]', loopFormatMoney(kitValueCents, true));
+            }
+            kitRow.style.display = 'flex';
+            hasRewards = true;
+        } else {
+            kitRow.style.display = 'none';
+        }
+    }
+
+    rewardsBlock.style.display = hasRewards ? 'block' : 'none';
+    return hasRewards;
 }
 
 // Sum of the Welcome Kit items' values (compare-at, else price), in cents
@@ -3052,6 +3063,67 @@ window.addEventListener('pageshow', (event) => {
 });
 
 /**
+ * KC: the buybox receipt for a plan link's plan, for its dialog's footer (Victor, 28 Nov: the panel buys
+ * straight away, so it shows what the buybox would): the buybox's own receipt cloned (same markup, texts
+ * and (i)s) and filled by selling plan ID, without selecting the plan: Total today (what the checkout
+ * charges, kcPlanPrice), its interval, the Care Credit back, the Check-up Reward, the Welcome Kit row.
+ * On a phone only the total shows, with a chevron that opens the rest above it; from 750 px all of it
+ * (assets/kc-buybox.css .kc-plan-dialog__receipt). Null when the buybox has no receipt or no price.
+ */
+function kcPlanDialogReceipt(productId, planId) {
+    const summaryEl = document.querySelector('.kc-pricing-summary[id^="kc-pricing-summary-"]');
+    const variant = findSelectedVariantLoop(productId);
+    const plan = window.KCPlanSelect ? window.KCPlanSelect.plan(planId) : null;
+    if (!summaryEl || !variant || !plan) return null;
+    const allocation = (variant.selling_plan_allocations || [])
+        .find((a) => String(a.selling_plan_id) === String(planId));
+    const price = kcPlanPrice(allocation);
+    if (!price) return null;
+
+    const receipt = summaryEl.cloneNode(true);
+    receipt.removeAttribute('id');
+    receipt.removeAttribute('style');
+    receipt.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    receipt.classList.add('kc-plan-dialog__receipt');
+
+    const labels = kcReceiptIntervalLabels(summaryEl, plan.intervalUnit, plan.intervalCount || 1);
+    receipt.querySelector('.kc-pricing-summary__price').textContent = loopFormatMoney(price, true);
+    receipt.querySelector('.kc-pricing-summary__interval').textContent = labels.per;
+    receipt.querySelector('.kc-pricing-summary__per-brushing').textContent = labels.billed;
+
+    // The same Care Credit % as the buybox receipt: the plan option's return on care, else the plan's
+    const option = getLoopSubscriptionContainer(productId)?.querySelector(`option[value="${planId}"]`);
+    const creditPct = parseInt(option?.dataset?.returnOnCare) || plan.careCreditPercent || 0;
+    const rewards = receipt.querySelector('.kc-pricing-summary__rewards');
+    const hasRewards = rewards && kcFillReceiptRewards(rewards, Math.round(price * creditPct / 100),
+        plan.checkupReward ? loopFormatMoney(4000, true) : '', kcPlanGetsWelcomeKit(planId));
+
+    // The chevron (the sticky bar's disclosure icon) opens the reward rows on a phone; it is named by the
+    // "Total today" label and says open or closed through aria-expanded
+    if (hasRewards) {
+        const totalRow = receipt.querySelector('.kc-pricing-summary__total-row');
+        const totalLabel = receipt.querySelector('.kc-pricing-summary__label');
+        rewards.id = `kc-plan-dialog-receipt-${productId}`;
+        totalLabel.id = `kc-plan-dialog-receipt-label-${productId}`;
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'kc-plan-dialog__receipt-toggle';
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', rewards.id);
+        toggle.setAttribute('aria-labelledby', totalLabel.id);
+        toggle.innerHTML = '<svg class="kc-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" '
+            + 'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
+        toggle.addEventListener('click', () => {
+            const open = !receipt.classList.contains('is-open');
+            receipt.classList.toggle('is-open', open);
+            toggle.setAttribute('aria-expanded', String(open));
+        });
+        totalRow.appendChild(toggle);
+    }
+    return receipt;
+}
+
+/**
  * KC: a plan link's plan in a <dialog> instead of its card (Loop block "Plan link opens", Victor 26 Nov):
  * "popup" in the middle of the screen over a soft blur, "panel" as a side panel with the landed still of
  * the kit above the plan (the hero animation's data-still: Awake in Day, Asleep in Night). The plan is
@@ -3088,6 +3160,10 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
         dialog.addEventListener('close', () => {
             // The page scrolls again (locked while the dialog is open)
             document.documentElement.classList.remove('kc-plan-dialog-open');
+            if (dialog.kcFooterObserver) {
+                dialog.kcFooterObserver.disconnect();
+                dialog.kcFooterObserver = null;
+            }
             if (dialog.kcOpener && dialog.kcOpener.isConnected) dialog.kcOpener.focus({ preventScroll: true });
         });
         box.appendChild(dialog);
@@ -3156,13 +3232,11 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     plan.removeAttribute('id');
     plan.classList.add('kc-plan-dialog__plan');
     // The Welcome Kit tiles: the buybox shows them in the selected plan only, so the dialog builds its own
-    // from the same data (kcWelcomeKitParts) for a plan that gets the kit (the block's Welcome Kit plan
-    // IDs, blank = every subscription). Not clickable here: the product popup would open under the dialog.
+    // from the same data (kcWelcomeKitParts) for a plan that gets the kit (kcPlanGetsWelcomeKit). Not
+    // clickable here: the product popup would open under the dialog.
     const kitTarget = plan.querySelector('.block__show-welcome-kit');
     const kit = kcWelcomeKitParts();
-    const kitPlans = (document.querySelector('#loop-welcome-kit-data')?.dataset?.plans || '')
-        .split(',').map((id) => id.trim()).filter(Boolean);
-    if (kitTarget && kit && (kitPlans.length === 0 || kitPlans.includes(planId))) {
+    if (kitTarget && kit && kcPlanGetsWelcomeKit(planId)) {
         const section = document.createElement('div');
         section.className = 'loop-welcome-kit-section is-expanded';
         section.innerHTML = kcWelcomeKitSectionHtml(kit);
@@ -3243,7 +3317,18 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
             }
         });
     });
+    // The buybox receipt for this plan above the button (kcPlanDialogReceipt)
+    const receipt = kcPlanDialogReceipt(productId, planId);
+    if (receipt) footer.appendChild(receipt);
     footer.appendChild(cta);
+    // The body keeps room for the footer, whose height now follows the receipt (and its open rows)
+    if (dialog.kcFooterObserver) dialog.kcFooterObserver.disconnect();
+    if (typeof ResizeObserver === 'function') {
+        dialog.kcFooterObserver = new ResizeObserver(() => {
+            inner.style.setProperty('--kc-plan-footer-height', `${Math.ceil(footer.offsetHeight)}px`);
+        });
+        dialog.kcFooterObserver.observe(footer);
+    }
     inner.appendChild(body);
     inner.appendChild(footer);
 

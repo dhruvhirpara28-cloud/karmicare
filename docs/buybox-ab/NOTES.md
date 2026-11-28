@@ -431,6 +431,26 @@ when the last path part is the handle (`getCurrentPathLoop`).
     payloads, Link rollback, comparison table purchases and feedback unchanged. Local preview scope, no
     real cart.
 
+35. **The receipt in the Year panel** (Victor, 28 Nov: the panel buys straight away, so its receipt was
+    gone; "Total today in de onderbalk, met een chevron omhoog voor de details; op desktop alle info").
+    - `kcPlanDialogReceipt` clones the buybox's own receipt (`.kc-pricing-summary`, same markup, texts,
+      (i)s) into the footer above the button and fills it by selling plan ID without selecting the plan:
+      Total today (`kcPlanPrice` of the plan's allocation), "Billed yearly" / "/ year", Care Credit back
+      (the option's return on care, else the plan's %), the Check-up Reward, the Welcome Kit row.
+    - Shared with the buybox receipt so both say the same: `kcReceiptIntervalLabels`,
+      `kcFillReceiptRewards`, `kcPlanGetsWelcomeKit` (the dialog's own kit plan list is gone).
+    - Phone: Total today with a chevron (the sticky bar's disclosure icon, named by "Total today",
+      aria-expanded) that opens the reward rows above it. From 750 px every row shows, no chevron.
+    - The body's bottom room follows the footer's measured height (`--kc-plan-footer-height`,
+      ResizeObserver, disconnected on close).
+    - `preview/receipt_check.py`, `shots/receipt.json`: the panel says exactly what the buybox says with
+      the Year selected (EN €354, Billed yearly / year, €70.80, €40, kit €21 FREE; NL idem); the buybox
+      receipt after the refactor still right for Try once (€67) and 60-Day (€59, Billed every 60 days,
+      €5.90, kit). Footer 142 px closed / 215 px open at 390, 221 px at 1440; the body's padding follows.
+      The footer (i)s open their sheet and give focus back with the receipt open. `year_direct_check`,
+      `qty_check` and the sheet check pass (the tests now click `.kc-plan-dialog__cta`, as the footer's
+      first button is the chevron). Theme Check exit 0.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the

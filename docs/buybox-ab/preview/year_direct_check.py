@@ -70,7 +70,7 @@ ev(RECORD + '(false)')
 ev("document.querySelector('.kc-buybox .kc-plan-link__btn').click()")
 time.sleep(0.8)
 result['button'] = ev("JSON.stringify({ label: document.querySelector('.kc-plan-dialog__cta .kc-cta-label').textContent, spinner: !!document.querySelector('.kc-plan-dialog__cta .loading__spinner.hidden') })")
-ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__footer button').click()")
+ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__cta').click()")
 time.sleep(4)
 result['buy'] = ev("sessionStorage.getItem('kcCalls')")
 
@@ -78,7 +78,7 @@ load()
 ev(RECORD + '(true)')
 ev("document.querySelector('.kc-buybox .kc-plan-link__btn').click()")
 time.sleep(0.8)
-ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__footer button').click()")
+ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__cta').click()")
 time.sleep(4)
 result['failed add, after'] = ev(
     "JSON.stringify((() => { const box = document.querySelector('.kc-buybox'); const e = box.querySelector('.product-form__error-message-wrapper');"
@@ -96,7 +96,7 @@ ev(RECORD + '(false)')
 ev("document.querySelector('.kc-buybox .kc-plan-link__btn').click()")
 time.sleep(0.8)
 ev("(() => { window.__kcCanBuy = window.KCPlanSelect.canBuy; window.KCPlanSelect.canBuy = () => false; return 1; })()")
-ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__footer button').click()")
+ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__cta').click()")
 time.sleep(1.5)
 result['cannot buy straight away'] = ev(
     "JSON.stringify((() => { window.KCPlanSelect.canBuy = window.__kcCanBuy; const box = document.querySelector('.kc-buybox');"
@@ -109,7 +109,7 @@ result['cannot buy straight away'] = ev(
 load()
 ev("document.querySelector('.kc-buybox .kc-plan-link__btn').click()")
 time.sleep(0.8)
-ev("(() => { const b = document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__footer button'); b.disabled = true; b.classList.add('loading');"
+ev("(() => { const b = document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__cta'); b.disabled = true; b.classList.add('loading');"
    " window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); return 1; })()")
 time.sleep(0.6)
 result['pageshow from cache'] = ev(
