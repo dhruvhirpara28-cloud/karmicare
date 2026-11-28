@@ -400,6 +400,18 @@ when the last path part is the handle (`getCurrentPathLoop`).
     **ready**, 0 findings. The real test theme renders the template and the icon, no Liquid error. The
     Astra review of the buybox v2 is complete: R1 to R5, last verdict ready on 9de5fd9.
 
+32. **The Year panel's button buys straight away** (Victor, 28 Nov: it showed the Year card in the buybox
+    before going to checkout). `kcOpenPlanDialog`'s button no longer chooses the plan and presses the
+    buybox CTA: it calls `KCPlanSelect.buy` (the comparison tables' path: karmiAddToCart as a fixed
+    offer with the kit and the plan's Subscription Name) with itself as the busy button (the buybox CTA's
+    label and spinner markup). The dialog stays open until the page leaves; only a failed add closes it
+    and chooses the plan in the buybox, where karmiAddToCart writes Shopify's message.
+    `preview/year_direct_check.py`, `shots/year-direct.json`: at the add the buybox still shows Try once
+    selected, the Year card hidden, the dialog open; payload Year 712155431293 x 3 + three kit lines,
+    "Year Supply", then "Buybox layout: card". A failed add (recorder 422) closes the dialog, shows "Only 2
+    left (test)" and selects the Year. Test theme, real cart: the Year from the panel = plan x 3 + kit,
+    "Year Supply", on to checkout (stopped at the 404). Theme Check exit 0.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the

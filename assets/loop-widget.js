@@ -3050,10 +3050,11 @@ function kcCloseSheet(dialog) {
  * the card itself, cloned without its radio, so its texts, prices, chips and benefit lines are Loop's
  * live ones; its badges ("Brushing & Beyond") go on top, above the image, and the block's text for the
  * plan ("Plan popup / side panel: text per plan") under its title and price. The body scrolls; the
- * footer holds the button, fixed at the bottom. The button is the buybox CTA for that plan (its
- * per-plan label): it chooses the plan in the buybox (the card opens, the link goes) and presses the
- * buybox CTA, so the purchase takes the buybox's own path (karmiAddToCart). Esc, the close button and
- * a click on the blur close it; focus goes back to the link.
+ * footer holds the button, fixed at the bottom. The button has the buybox CTA's look and per-plan label
+ * and buys that plan straight to checkout (assets/kc-plan-select.js buy, as the comparison tables do;
+ * karmiAddToCart with the kit and Subscription Name), so the buybox behind it does not change first
+ * (Victor, 28 Nov). Only a failed add closes the dialog and chooses the plan in the buybox, where the
+ * error shows. Esc, the close button and a click on the blur close it; focus goes back to the link.
  */
 function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     const box = groupEl.closest('.kc-buybox');
@@ -3197,12 +3198,37 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     cta.type = 'button';
     // The buybox CTA's look; without data-plan-labels and the buybox CTA's id, no script takes it for that one
     cta.className = 'button button--full-width button--primary product-form__custom-submit block__animate-button kc-plan-dialog__cta';
-    cta.textContent = (labelKey && labels[labelKey]) || buyboxCta?.dataset?.defaultLabel || '';
+    // The buybox CTA's own markup: its label and loading spinner (karmiAddToCart shows the spinner)
+    const ctaLabel = document.createElement('span');
+    ctaLabel.className = 'kc-cta-label';
+    ctaLabel.textContent = (labelKey && labels[labelKey]) || buyboxCta?.dataset?.defaultLabel || '';
+    cta.appendChild(ctaLabel);
+    const spinner = buyboxCta?.querySelector('.loading__spinner');
+    if (spinner) {
+        const ctaSpinner = spinner.cloneNode(true);
+        ctaSpinner.classList.add('hidden');
+        cta.appendChild(ctaSpinner);
+    }
     cta.addEventListener('click', () => {
-        dialog.close();
-        choose();
-        // After Loop has put the plan in the form (the radio's click runs it at once)
-        setTimeout(() => buyboxCta && buyboxCta.click(), 0);
+        // Straight to checkout with this plan, the way the comparison tables buy one (Victor, 28 Nov: the
+        // plan's card must not show in the buybox first): assets/kc-plan-select.js buy, with the kit and
+        // the plan's Subscription Name. The dialog stays open, its button busy, until the page leaves.
+        const plans = window.KCPlanSelect;
+        if (!plans || typeof plans.buy !== 'function') {
+            dialog.close();
+            choose();
+            setTimeout(() => buyboxCta && buyboxCta.click(), 0);
+            return;
+        }
+        Promise.resolve(plans.buy(productId, planId, ctaLabel.textContent, undefined, cta)).then(() => {
+            // A failed add writes its message into the buybox (assets/karmi-add-to-cart.js): close the
+            // dialog and show the plan, so the shopper sees both
+            const error = box.querySelector('.product-form__error-message-wrapper');
+            if (error && !error.hidden) {
+                dialog.close();
+                choose();
+            }
+        });
     });
     footer.appendChild(cta);
     inner.appendChild(body);
