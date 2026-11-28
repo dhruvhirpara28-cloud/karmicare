@@ -412,6 +412,20 @@ when the last path part is the handle (`getCurrentPathLoop`).
     left (test)" and selects the Year. Test theme, real cart: the Year from the panel = plan x 3 + kit,
     "Year Supply", on to checkout (stopped at the 404). Theme Check exit 0.
 
+33. **Astra R6** (`docs/buybox-ab/review/ASTRA-R6.md`): ready with fixes, 0 P0, 0 P1, 3 P2, all on the paths
+    where the panel's purchase does not happen. Fixed:
+    - A plan buy() cannot buy straight away (its fallback chooses it instead, or nothing) left the dialog
+      open. `kc-plan-select.js` now has `buyProblem()` (buy's own checks, unchanged) and exports
+      `canBuy()`; the panel asks first and, when it cannot, closes and chooses the plan in the buybox.
+    - Back from checkout through the page cache the dialog stayed open with its button busy: a persisted
+      `pageshow` closes any open plan dialog (its close handler frees the page and focus).
+    - After a failed add on a phone the error sat below the screen: it is scrolled into view once the
+      card has opened.
+    - `preview/year_direct_check.py`: the purchase as before; a failed add (422) closes the dialog with the
+      error at y 414 of 844; canBuy false = no cart call, dialog closed, Year chosen, no page lock;
+      pageshow from cache = dialog closed, no lock. The comparison table's 60-Day button still buys the
+      plan with its kit (buy() refactor). Theme Check exit 0; `node --check`.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the

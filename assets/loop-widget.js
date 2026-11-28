@@ -3043,6 +3043,14 @@ function kcCloseSheet(dialog) {
     else dialog.close();
 }
 
+// KC: back from checkout through the browser's page cache, a plan dialog would still be open with its
+// button busy: close it (its close handler frees the page and the focus); it is rebuilt on the next open
+// (Astra R6)
+window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    document.querySelectorAll('.kc-buybox dialog.kc-plan-dialog[open]').forEach((dialog) => dialog.close());
+});
+
 /**
  * KC: a plan link's plan in a <dialog> instead of its card (Loop block "Plan link opens", Victor 26 Nov):
  * "popup" in the middle of the screen over a soft blur, "panel" as a side panel with the landed still of
@@ -3053,8 +3061,10 @@ function kcCloseSheet(dialog) {
  * footer holds the button, fixed at the bottom. The button has the buybox CTA's look and per-plan label
  * and buys that plan straight to checkout (assets/kc-plan-select.js buy, as the comparison tables do;
  * karmiAddToCart with the kit and Subscription Name), so the buybox behind it does not change first
- * (Victor, 28 Nov). Only a failed add closes the dialog and chooses the plan in the buybox, where the
- * error shows. Esc, the close button and a click on the blur close it; focus goes back to the link.
+ * (Victor, 28 Nov). A plan it cannot buy straight away (KCPlanSelect.canBuy) or a failed add closes the
+ * dialog and chooses the plan in the buybox, where the error shows (scrolled into view). Esc, the close
+ * button and a click on the blur close it; focus goes back to the link. Back from checkout through the
+ * page cache an open dialog closes (pageshow).
  */
 function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     const box = groupEl.closest('.kc-buybox');
@@ -3214,19 +3224,22 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
         // plan's card must not show in the buybox first): assets/kc-plan-select.js buy, with the kit and
         // the plan's Subscription Name. The dialog stays open, its button busy, until the page leaves.
         const plans = window.KCPlanSelect;
-        if (!plans || typeof plans.buy !== 'function') {
+        // A plan this page cannot buy straight away (KCPlanSelect.canBuy: the same checks as buy): back
+        // to the buybox with the plan chosen there, where its own CTA and messages take over (Astra R6)
+        if (!plans || typeof plans.buy !== 'function' || typeof plans.canBuy !== 'function'
+            || !plans.canBuy(productId, planId)) {
             dialog.close();
             choose();
-            setTimeout(() => buyboxCta && buyboxCta.click(), 0);
             return;
         }
         Promise.resolve(plans.buy(productId, planId, ctaLabel.textContent, undefined, cta)).then(() => {
             // A failed add writes its message into the buybox (assets/karmi-add-to-cart.js): close the
-            // dialog and show the plan, so the shopper sees both
+            // dialog, show the plan, and bring the message into view once the card has opened (Astra R6)
             const error = box.querySelector('.product-form__error-message-wrapper');
             if (error && !error.hidden) {
                 dialog.close();
                 choose();
+                requestAnimationFrame(() => setTimeout(() => error.scrollIntoView({ block: 'center' }), 50));
             }
         });
     });

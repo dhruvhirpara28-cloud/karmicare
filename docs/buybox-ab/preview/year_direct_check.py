@@ -85,6 +85,36 @@ result['failed add, after'] = ev(
     " const checked = box.querySelector('input[name=loop_purchase_option]:checked'); const card = checked && checked.closest('.loop-subscription-group');"
     " return { dialogOpen: box.querySelector('dialog.kc-plan-dialog').open, errorShown: !!(e && !e.hidden), error: e && e.textContent.trim(),"
     " selected: card ? (card.querySelector('.loop-subscription-group-label') || {}).textContent : null }; })())")
+result['failed add, error in view'] = ev(
+    "JSON.stringify((() => { const e = document.querySelector('.kc-buybox .product-form__error-message-wrapper'); const r = e.getBoundingClientRect();"
+    " return { top: Math.round(r.top), bottom: Math.round(r.bottom), viewport: innerHeight, inView: r.top >= 0 && r.bottom <= innerHeight }; })())")
+
+# Astra R6: a plan the page cannot buy straight away (canBuy false): no cart request, the dialog closes,
+# the Year is chosen in the buybox, the page lock is gone
+load()
+ev(RECORD + '(false)')
+ev("document.querySelector('.kc-buybox .kc-plan-link__btn').click()")
+time.sleep(0.8)
+ev("(() => { window.__kcCanBuy = window.KCPlanSelect.canBuy; window.KCPlanSelect.canBuy = () => false; return 1; })()")
+ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__footer button').click()")
+time.sleep(1.5)
+result['cannot buy straight away'] = ev(
+    "JSON.stringify((() => { window.KCPlanSelect.canBuy = window.__kcCanBuy; const box = document.querySelector('.kc-buybox');"
+    " const checked = box.querySelector('input[name=loop_purchase_option]:checked'); const card = checked && checked.closest('.loop-subscription-group');"
+    " return { cartCalls: JSON.parse(sessionStorage.getItem('kcCalls') || '[]').length, dialogOpen: box.querySelector('dialog.kc-plan-dialog').open,"
+    " pageLocked: document.documentElement.classList.contains('kc-plan-dialog-open'),"
+    " selected: card ? (card.querySelector('.loop-subscription-group-label') || {}).textContent.trim() : null }; })())")
+
+# Astra R6: back from checkout through the page cache with the dialog still open and its button busy
+load()
+ev("document.querySelector('.kc-buybox .kc-plan-link__btn').click()")
+time.sleep(0.8)
+ev("(() => { const b = document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__footer button'); b.disabled = true; b.classList.add('loading');"
+   " window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); return 1; })()")
+time.sleep(0.6)
+result['pageshow from cache'] = ev(
+    "JSON.stringify({ dialogOpen: document.querySelector('.kc-buybox dialog.kc-plan-dialog').open,"
+    " pageLocked: document.documentElement.classList.contains('kc-plan-dialog-open') })")
 for key, value in result.items():
     print(key, json.dumps(value, ensure_ascii=False))
 OUT.write_text(json.dumps(result, indent=1, ensure_ascii=False))
