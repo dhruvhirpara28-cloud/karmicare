@@ -39,7 +39,9 @@
  *   the sticky bar; a non-public plan selected in the buybox is replaced by the first public one.
  * - KCPlanSelect.buy(productId, planId, title, groupId, button): that public plan straight to checkout,
  *   through karmiAddToCart as a fixed offer with the buybox form; a plan the page cannot sell is chosen
- *   in the buybox instead.
+ *   in the buybox instead. KCPlanSelect.canBuy(productId, planId, groupId): whether buy() would buy it
+ *   straight away (the same checks), for callers that must know before (assets/loop-widget.js, the
+ *   Year side panel).
  * - Comparison table buttons (sections/product-compare-plans.liquid, sections/comparison-table.liquid)
  *   carry data-kc-plan-choose: "plan" (with data-selling-plan-id, data-selling-plan-group-id: buy) or
  *   "once" (tryOnce).
@@ -499,32 +501,38 @@
   // form's variant on that plan, through karmiAddToCart as a fixed offer (like the end CTA), so the add
   // is the buybox's own: Duos per delivery, Welcome Kit nested under the plan line, "Subscription Name",
   // one purchase choice. A plan this page cannot sell buys nothing: it is selected in the buybox instead.
-  function buy(productId, planId, title, groupId, button) {
+  // Why buy() cannot buy that plan straight away ('' when it can): the buybox form, karmiAddToCart, a
+  // public plan of this product in that group, offered for the selected variant
+  function buyProblem(productId, planId, groupId) {
     readConfigs();
-    const label = '"' + (title || 'plan') + '"';
     const id = String(planId == null ? '' : planId).trim();
     const product = products[String(productId)];
     const widget = product && buyboxOf(product);
     const form = widget && formOf(widget);
     const plan = product && /^\d+$/.test(id) ? product.plans[id] : null;
-    let problem = '';
-    if (!form) {
-      problem = 'no buybox form for product ' + productId;
-    } else if (typeof window.karmiAddToCart !== 'function') {
-      problem = 'karmiAddToCart is not loaded';
-    } else if (!plan) {
-      problem = '"' + id + '" is not a selling plan ID of this product';
-    } else if (enforced(product) && !plan.public) {
-      problem = 'selling plan ' + id + ' (' + plan.groupName + ') is not public';
-    } else if (groupId && groupId !== plan.groupId) {
-      problem = 'selling plan ' + id + ' belongs to group ' + plan.groupId + ', not ' + groupId;
-    } else if (allocated(product, currentVariantId(product, widget, containerOf(widget)), id) === false) {
-      problem = 'selling plan ' + id + ' (' + plan.groupName + ') is not offered for the selected variant';
+    if (!form) return 'no buybox form for product ' + productId;
+    if (typeof window.karmiAddToCart !== 'function') return 'karmiAddToCart is not loaded';
+    if (!plan) return '"' + id + '" is not a selling plan ID of this product';
+    if (enforced(product) && !plan.public) return 'selling plan ' + id + ' (' + plan.groupName + ') is not public';
+    if (groupId && groupId !== plan.groupId) {
+      return 'selling plan ' + id + ' belongs to group ' + plan.groupId + ', not ' + groupId;
     }
+    if (allocated(product, currentVariantId(product, widget, containerOf(widget)), id) === false) {
+      return 'selling plan ' + id + ' (' + plan.groupName + ') is not offered for the selected variant';
+    }
+    return '';
+  }
+
+  function buy(productId, planId, title, groupId, button) {
+    const label = '"' + (title || 'plan') + '"';
+    const id = String(planId == null ? '' : planId).trim();
+    const problem = buyProblem(productId, id, groupId);
     if (problem) {
       warn(label + ': ' + problem + '; nothing bought, choosing it in the buybox instead');
       return choose(productId, id, title, groupId);
     }
+    const product = products[String(productId)];
+    const form = formOf(buyboxOf(product));
     const kit = kitLines(productId);
     return Promise.resolve(
       window.karmiAddToCart(form, button || null, {
@@ -1471,6 +1479,7 @@
     choose: choose,
     tryOnce: tryOnce,
     buy: buy,
+    canBuy: (productId, planId, groupId) => !buyProblem(productId, planId, groupId),
     subscriptionName: subscriptionName,
     syncCartSubscriptionName: syncCartSubscriptionName,
     replaceChoice: replaceChoice,

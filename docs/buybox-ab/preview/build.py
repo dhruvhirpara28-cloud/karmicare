@@ -19,7 +19,7 @@ import copy_proposals  # noqa: E402
 LIVE, WORKTREE, SERVE = (Path(a) for a in sys.argv[1:4])
 PID = '15977093923197'
 HANDLE = 'karmicare-biorhythmic-oral-care-system'
-ASSETS = ['loop-widget.js', 'kc-plan-select.js', 'kc-buybox.css', 'karmi-add-to-cart.js']
+ASSETS = ['loop-widget.js', 'kc-plan-select.js', 'kc-buybox.css', 'karmi-add-to-cart.js', 'product-compare-plans.css']
 PAGES = {'en': 'duo.html', 'nl': 'duo-nl.html', 'fr': 'duo-fr.html'}
 LOCALES = {'en': 'en.default.json', 'nl': 'nl.json', 'fr': 'fr.json'}
 
@@ -47,14 +47,16 @@ def build_live(lang):
     return out
 
 
-# Loop block "Plan popup / side panel: text per plan" for the Year, as the lane drafted it (VOORSTEL,
-# EN, 27 Nov, from Victor's brief, second version: the customer's benefit, "We are there day and
-# night", no heading)
-PROMISE_VOORSTEL = (
-    "Your dentist sees you once or twice a year. We are there day and night, from the moment you leave "
-    "the chair until you sit back down. So you can walk into every check-up ready, and out with peace "
-    "of mind."
-)
+def panel_text():
+    # Loop block "Plan popup / side panel: text per plan" as the worktree's Duo template has it (EN; the
+    # live snapshot predates the setting), so the preview shows the text that ships
+    text = (WORKTREE / 'templates' / 'product.subscription-item.json').read_text()
+    data = json.loads(re.sub(r'^\s*/\*.*?\*/', '', text, flags=re.S))
+    for section in data['sections'].values():
+        for block in section.get('blocks', {}).values():
+            if block.get('settings', {}).get('plan_panel_text'):
+                return block['settings']['plan_panel_text']
+    raise SystemExit('plan_panel_text not in the Duo template')
 
 
 def build(lang, layout):
@@ -188,7 +190,7 @@ def build(lang, layout):
             ('panel', [panel]),
             ('candidate', [chips, panel, (
                 '"panelText": ""',
-                '"panelText": ' + json.dumps('712155431293: ' + PROMISE_VOORSTEL, ensure_ascii=False),
+                '"panelText": ' + json.dumps(panel_text(), ensure_ascii=False),
             ), (
                 # "Try once: maximum quantity" 6 (Victor, 27 Nov: 4 as a proposal, then 6 for the MVP)
                 'data-kc-once-max="1"', 'data-kc-once-max="6"',

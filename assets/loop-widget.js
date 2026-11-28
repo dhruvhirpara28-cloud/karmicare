@@ -2115,9 +2115,14 @@ function loopShowWelcomeKitProductPopup(title, image, price, comparePrice) {
 function checkPlanQualifiesForWelcomeKit(productId) {
     const sellingPlanId = String(window.loopProps?.[productId]?.sellingPlanId || "");
     if (!sellingPlanId || determineOneTimeOrderLoop(productId)) return false;
+    return kcPlanGetsWelcomeKit(sellingPlanId);
+}
 
+// KC: whether a plan gets the Welcome Kit, by selling plan ID (the block's Welcome Kit plan IDs, blank =
+// every subscription); the selected plan's check above and the plan dialog's receipt use it
+function kcPlanGetsWelcomeKit(sellingPlanId) {
     const dataEl = document.querySelector("#loop-welcome-kit-data");
-    if (!dataEl) return false;
+    if (!dataEl || !sellingPlanId) return false;
 
     const entries = (dataEl.dataset.plans || "").split(",").map(p => p.trim()).filter(Boolean);
     const planIds = entries.filter(p => /^\d+$/.test(p));
@@ -2125,7 +2130,7 @@ function checkPlanQualifiesForWelcomeKit(productId) {
         window.kcWelcomeKitPlansWarned = true;
         console.warn("[KC plans] Welcome Kit plan IDs: ignoring entries that are not selling plan IDs", entries);
     }
-    return planIds.length === 0 || planIds.includes(sellingPlanId);
+    return planIds.length === 0 || planIds.includes(String(sellingPlanId));
 }
 
 function updateWelcomeKitUI(productId) {
@@ -2746,17 +2751,9 @@ function updateKcPricingSummary(productId, variant) {
         }
 
         if (interval) {
-            const intervalMap = { day: 'day', week: 'week', month: 'month', year: 'year' };
-            const base = intervalMap[interval] || interval;
-            // KC: the attribute per unit and number, e.g. kcPerDays / kcBilledDays (kc.receipt.per_days)
-            const kcUnit = intervalMap[interval] ? base.charAt(0).toUpperCase() + base.slice(1) + (intervalCount === 1 ? '' : 's') : '';
-
-            // Interval label on right: "/ year", "/ 8 weeks", etc.
-            if (intervalCount === 1) {
-                intervalLabel = kcReceiptText(kcUnit && `kcPer${kcUnit}`, `/ ${base}`);
-            } else {
-                intervalLabel = kcReceiptText(kcUnit && `kcPer${kcUnit}`, `/ ${intervalCount} ${base}s`, { count: intervalCount });
-            }
+            // Interval label on right: "/ year", "/ 8 weeks", etc.; "Billed yearly" under the total
+            const intervalLabels = kcReceiptIntervalLabels(summaryEl, interval, intervalCount);
+            intervalLabel = intervalLabels.per;
 
             // Per-brushing calculation (dynamically driven by data-duos and data-brushings)
             let duosCount = 1;
@@ -2779,19 +2776,8 @@ function updateKcPricingSummary(productId, variant) {
             const totalBrushings = duosCount * brushingsPerDuo;
 
             if (totalBrushings > 0) {
-                const perBrushingCents = Math.round(sellingPlanPrice / totalBrushings);
-                const perBrushingFormatted = loopFormatMoney(perBrushingCents, true);
-
-                let billedLabel = '';
-                if (intervalCount === 1 && interval === 'year') {
-                    billedLabel = 'Billed yearly';
-                } else if (intervalCount === 1) {
-                    billedLabel = `Billed every ${base}`;
-                } else {
-                    billedLabel = `Billed every ${intervalCount} ${base}s`;
-                }
                 // Figma receipt: "Billed every 60 days" (the per-brushing price is on the plan card)
-                perBrushingLabel = kcReceiptText(kcUnit && `kcBilled${kcUnit}`, billedLabel, { count: intervalCount });
+                perBrushingLabel = intervalLabels.billed;
             }
         }
     } catch (e) {
@@ -2855,57 +2841,82 @@ function updateKcPricingSummary(productId, variant) {
         }
 
         if (rewardsBlock) {
-            let hasRewards = false;
-
-            const careCreditRow = rewardsBlock.querySelector('.kc-care-credit-row');
-            if (careCreditRow) {
-                if (careCreditCents > 0) {
-                    const valueEl = careCreditRow.querySelector('.kc-care-credit-value');
-                    if (valueEl) valueEl.textContent = loopFormatMoney(careCreditCents, true);
-                    careCreditRow.style.display = 'flex';
-                    hasRewards = true;
-                } else {
-                    careCreditRow.style.display = 'none';
-                }
-            }
-
-            const checkupRow = rewardsBlock.querySelector('.kc-checkup-reward-row');
-            if (checkupRow) {
-                if (checkupRewardStr) {
-                    const valueEl = checkupRow.querySelector('.kc-checkup-reward-value');
-                    if (valueEl) valueEl.textContent = checkupRewardStr;
-                    checkupRow.style.display = 'flex';
-                    hasRewards = true;
-                } else {
-                    checkupRow.style.display = 'none';
-                }
-            }
-
-            // "Welcome Kit on first order (value €21) … FREE", only for plans that get the kit
-            const kitRow = rewardsBlock.querySelector('.kc-welcome-kit-row');
-            if (kitRow) {
-                const kitValueCents = getWelcomeKitValueCents();
-                if (kitValueCents > 0 && checkPlanQualifiesForWelcomeKit(productId)) {
-                    const labelEl = kitRow.querySelector('.kc-welcome-kit-label');
-                    if (labelEl) {
-                        const template = labelEl.dataset.template || labelEl.textContent;
-                        labelEl.dataset.template = template;
-                        labelEl.textContent = template.replace('[value]', loopFormatMoney(kitValueCents, true));
-                    }
-                    kitRow.style.display = 'flex';
-                    hasRewards = true;
-                } else {
-                    kitRow.style.display = 'none';
-                }
-            }
-
-            rewardsBlock.style.display = hasRewards ? 'block' : 'none';
+            kcFillReceiptRewards(rewardsBlock, careCreditCents, checkupRewardStr, checkPlanQualifiesForWelcomeKit(productId));
         }
     }
 
     updateKcPlanButtonLabel(productId, isOneTime);
     kcUpdatePromises(productId, isOneTime);
     summaryEl.style.display = 'block';
+}
+
+// KC: the receipt's "/ year" and "Billed yearly" (or "/ 60 days", "Billed every 60 days") for a billing
+// interval, in the page language: kc.receipt.* on the summary (snippets/kc-receipt-labels.liquid), e.g.
+// kcPerDays / kcBilledDays, English where an attribute is missing. The buybox receipt and the plan
+// dialog's receipt use it.
+function kcReceiptIntervalLabels(summaryEl, interval, intervalCount) {
+    const intervalMap = { day: 'day', week: 'week', month: 'month', year: 'year' };
+    const base = intervalMap[interval] || interval;
+    const kcUnit = intervalMap[interval] ? base.charAt(0).toUpperCase() + base.slice(1) + (intervalCount === 1 ? '' : 's') : '';
+    const per = intervalCount === 1
+        ? kcLabelText(summaryEl, kcUnit && `kcPer${kcUnit}`, `/ ${base}`)
+        : kcLabelText(summaryEl, kcUnit && `kcPer${kcUnit}`, `/ ${intervalCount} ${base}s`, { count: intervalCount });
+    let billed;
+    if (intervalCount === 1 && interval === 'year') billed = 'Billed yearly';
+    else if (intervalCount === 1) billed = `Billed every ${base}`;
+    else billed = `Billed every ${intervalCount} ${base}s`;
+    return { per, billed: kcLabelText(summaryEl, kcUnit && `kcBilled${kcUnit}`, billed, { count: intervalCount }) };
+}
+
+// KC: the receipt's reward rows: Care Credit back, the Dental Check-up Reward, "Welcome Kit on first order
+// (value €21) … FREE" (only for a plan that gets the kit); the block hides when none shows. The buybox
+// receipt and the plan dialog's receipt use it.
+function kcFillReceiptRewards(rewardsBlock, careCreditCents, checkupRewardStr, getsWelcomeKit) {
+    let hasRewards = false;
+
+    const careCreditRow = rewardsBlock.querySelector('.kc-care-credit-row');
+    if (careCreditRow) {
+        if (careCreditCents > 0) {
+            const valueEl = careCreditRow.querySelector('.kc-care-credit-value');
+            if (valueEl) valueEl.textContent = loopFormatMoney(careCreditCents, true);
+            careCreditRow.style.display = 'flex';
+            hasRewards = true;
+        } else {
+            careCreditRow.style.display = 'none';
+        }
+    }
+
+    const checkupRow = rewardsBlock.querySelector('.kc-checkup-reward-row');
+    if (checkupRow) {
+        if (checkupRewardStr) {
+            const valueEl = checkupRow.querySelector('.kc-checkup-reward-value');
+            if (valueEl) valueEl.textContent = checkupRewardStr;
+            checkupRow.style.display = 'flex';
+            hasRewards = true;
+        } else {
+            checkupRow.style.display = 'none';
+        }
+    }
+
+    const kitRow = rewardsBlock.querySelector('.kc-welcome-kit-row');
+    if (kitRow) {
+        const kitValueCents = getWelcomeKitValueCents();
+        if (kitValueCents > 0 && getsWelcomeKit) {
+            const labelEl = kitRow.querySelector('.kc-welcome-kit-label');
+            if (labelEl) {
+                const template = labelEl.dataset.template || labelEl.textContent;
+                labelEl.dataset.template = template;
+                labelEl.textContent = template.replace('[value]', loopFormatMoney(kitValueCents, true));
+            }
+            kitRow.style.display = 'flex';
+            hasRewards = true;
+        } else {
+            kitRow.style.display = 'none';
+        }
+    }
+
+    rewardsBlock.style.display = hasRewards ? 'block' : 'none';
+    return hasRewards;
 }
 
 // Sum of the Welcome Kit items' values (compare-at, else price), in cents
@@ -3043,17 +3054,100 @@ function kcCloseSheet(dialog) {
     else dialog.close();
 }
 
+// KC: back from checkout through the browser's page cache, a plan dialog would still be open with its
+// button busy: close it (its close handler frees the page and the focus); it is rebuilt on the next open
+// (Astra R6)
+window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    document.querySelectorAll('.kc-buybox dialog.kc-plan-dialog[open]').forEach((dialog) => dialog.close());
+});
+
+/**
+ * KC: the buybox receipt for a plan link's plan, as the last block of its dialog's content (Victor, 28 Nov:
+ * the panel buys straight away, so it shows what the buybox would, at the end of the content, not in the
+ * button bar): the buybox's own receipt cloned (same markup, texts and (i)s) and filled by selling plan
+ * ID, without selecting the plan: Total today (what the checkout charges, kcPlanPrice), its interval,
+ * the Care Credit back, the Check-up Reward, the Welcome Kit row (assets/kc-buybox.css
+ * .kc-plan-dialog__receipt). Null when the buybox has no receipt or no price.
+ */
+function kcPlanDialogReceipt(productId, planId) {
+    const summaryEl = document.querySelector('.kc-pricing-summary[id^="kc-pricing-summary-"]');
+    const variant = findSelectedVariantLoop(productId);
+    const plan = window.KCPlanSelect ? window.KCPlanSelect.plan(planId) : null;
+    if (!summaryEl || !variant || !plan) return null;
+    const allocation = (variant.selling_plan_allocations || [])
+        .find((a) => String(a.selling_plan_id) === String(planId));
+    const price = kcPlanPrice(allocation);
+    if (!price) return null;
+
+    const receipt = summaryEl.cloneNode(true);
+    receipt.removeAttribute('id');
+    receipt.removeAttribute('style');
+    receipt.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    receipt.classList.add('kc-plan-dialog__receipt');
+
+    const labels = kcReceiptIntervalLabels(summaryEl, plan.intervalUnit, plan.intervalCount || 1);
+    receipt.querySelector('.kc-pricing-summary__price').textContent = loopFormatMoney(price, true);
+    receipt.querySelector('.kc-pricing-summary__interval').textContent = labels.per;
+    receipt.querySelector('.kc-pricing-summary__per-brushing').textContent = labels.billed;
+
+    // The same Care Credit % as the buybox receipt: the plan option's return on care, else the plan's
+    const option = getLoopSubscriptionContainer(productId)?.querySelector(`option[value="${planId}"]`);
+    const creditPct = parseInt(option?.dataset?.returnOnCare) || plan.careCreditPercent || 0;
+    const rewards = receipt.querySelector('.kc-pricing-summary__rewards');
+    if (rewards) {
+        kcFillReceiptRewards(rewards, Math.round(price * creditPct / 100),
+            plan.checkupReward ? loopFormatMoney(4000, true) : '', kcPlanGetsWelcomeKit(planId));
+    }
+    return receipt;
+}
+
+/**
+ * KC: an (i)'s hover popover inside a plan dialog stays inside the dialog's content column (Victor, 28 Nov:
+ * on desktop the chips' popovers ran off the panel, as they open to the left of their (i)). Centred on the
+ * (i) where it fits, else against the column's edge, the arrow still on the (i); below the (i) when the
+ * title bar leaves no room above and there is room below. Measured from layout boxes, so the popover's
+ * own hover transform and the dialog's opening slide do not count (assets/kc-buybox.css .kc-tip-placed).
+ * A popover that does not show (the (i) sheet on a phone, assets/kc-info-sheet.js) is left alone.
+ */
+function kcPlaceDialogTip(dialog, tip) {
+    const popover = tip.querySelector(':scope > .info-tip-popover');
+    const body = dialog.querySelector('.kc-plan-dialog__body');
+    if (!popover || !body || !popover.offsetWidth) return;
+    const icon = (tip.querySelector('.info-icon') || tip).getBoundingClientRect();
+    const box = tip.getBoundingClientRect();
+    const area = body.getBoundingClientRect();
+    const style = getComputedStyle(body);
+    const min = area.left + body.clientLeft + parseFloat(style.paddingLeft);
+    const max = area.left + body.clientLeft + body.clientWidth - parseFloat(style.paddingRight);
+    const width = popover.offsetWidth;
+    const centre = icon.left + icon.width / 2;
+    const left = Math.max(min, Math.min(centre - width / 2, max - width));
+    tip.style.setProperty('--kc-tip-left', `${Math.round(left - box.left)}px`);
+    tip.style.setProperty('--kc-tip-arrow', `${Math.round(centre - left)}px`);
+    // The popover sits 10 px off the (i) and moves 8 px further on hover
+    const header = dialog.querySelector('.kc-plan-dialog__header');
+    const top = header ? header.getBoundingClientRect().bottom : area.top;
+    const room = popover.offsetHeight + 18;
+    tip.classList.toggle('kc-tip-below', box.top - room < top && box.bottom + room <= area.bottom);
+    tip.classList.add('kc-tip-placed');
+}
+
 /**
  * KC: a plan link's plan in a <dialog> instead of its card (Loop block "Plan link opens", Victor 26 Nov):
  * "popup" in the middle of the screen over a soft blur, "panel" as a side panel with the landed still of
  * the kit above the plan (the hero animation's data-still: Awake in Day, Asleep in Night). The plan is
  * the card itself, cloned without its radio, so its texts, prices, chips and benefit lines are Loop's
  * live ones; its badges ("Brushing & Beyond") go on top, above the image, and the block's text for the
- * plan ("Plan popup / side panel: text per plan") under its title and price. The body scrolls; the
- * footer holds the button, fixed at the bottom. The button is the buybox CTA for that plan (its
- * per-plan label): it chooses the plan in the buybox (the card opens, the link goes) and presses the
- * buybox CTA, so the purchase takes the buybox's own path (karmiAddToCart). Esc, the close button and
- * a click on the blur close it; focus goes back to the link.
+ * plan ("Plan popup / side panel: text per plan") under its title and price; the buybox receipt for the
+ * plan ends the content (kcPlanDialogReceipt). The body scrolls; the footer holds the button, fixed at
+ * the bottom. The button has the buybox CTA's look and per-plan label
+ * and buys that plan straight to checkout (assets/kc-plan-select.js buy, as the comparison tables do;
+ * karmiAddToCart with the kit and Subscription Name), so the buybox behind it does not change first
+ * (Victor, 28 Nov). A plan it cannot buy straight away (KCPlanSelect.canBuy) or a failed add closes the
+ * dialog and chooses the plan in the buybox, where the error shows (scrolled into view). Esc, the close
+ * button and a click on the blur close it; focus goes back to the link. Back from checkout through the
+ * page cache an open dialog closes (pageshow).
  */
 function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     const box = groupEl.closest('.kc-buybox');
@@ -3075,10 +3169,21 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
             kcCloseSheet(dialog);
         });
         dialog.addEventListener('close', () => {
+            // Opened again before this event came: the new opening keeps its lock and focus (Astra R8, as
+            // the (i) sheet's close in assets/kc-info-sheet.js)
+            if (dialog.open) return;
             // The page scrolls again (locked while the dialog is open)
             document.documentElement.classList.remove('kc-plan-dialog-open');
             if (dialog.kcOpener && dialog.kcOpener.isConnected) dialog.kcOpener.focus({ preventScroll: true });
         });
+        // An (i)'s popover is placed again as the pointer or focus reaches it: the content may have
+        // scrolled or the window changed size since the dialog opened (kcPlaceDialogTip)
+        const placeTip = (event) => {
+            const tip = event.target.closest && event.target.closest('.info-tip');
+            if (tip && dialog.contains(tip)) kcPlaceDialogTip(dialog, tip);
+        };
+        dialog.addEventListener('pointerover', placeTip);
+        dialog.addEventListener('focusin', placeTip);
         box.appendChild(dialog);
     }
     dialog.className = `kc-plan-dialog kc-plan-dialog--${mode}`;
@@ -3145,13 +3250,11 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     plan.removeAttribute('id');
     plan.classList.add('kc-plan-dialog__plan');
     // The Welcome Kit tiles: the buybox shows them in the selected plan only, so the dialog builds its own
-    // from the same data (kcWelcomeKitParts) for a plan that gets the kit (the block's Welcome Kit plan
-    // IDs, blank = every subscription). Not clickable here: the product popup would open under the dialog.
+    // from the same data (kcWelcomeKitParts) for a plan that gets the kit (kcPlanGetsWelcomeKit). Not
+    // clickable here: the product popup would open under the dialog.
     const kitTarget = plan.querySelector('.block__show-welcome-kit');
     const kit = kcWelcomeKitParts();
-    const kitPlans = (document.querySelector('#loop-welcome-kit-data')?.dataset?.plans || '')
-        .split(',').map((id) => id.trim()).filter(Boolean);
-    if (kitTarget && kit && (kitPlans.length === 0 || kitPlans.includes(planId))) {
+    if (kitTarget && kit && kcPlanGetsWelcomeKit(planId)) {
         const section = document.createElement('div');
         section.className = 'loop-welcome-kit-section is-expanded';
         section.innerHTML = kcWelcomeKitSectionHtml(kit);
@@ -3187,6 +3290,9 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
         plan.insertBefore(promise, plan.querySelector(':scope > .loop-subscription-group-selling-plans-container'));
     }
     body.appendChild(plan);
+    // The buybox receipt for this plan ends the content (kcPlanDialogReceipt); the footer keeps the button
+    const receipt = kcPlanDialogReceipt(productId, planId);
+    if (receipt) body.appendChild(receipt);
 
     // The buybox CTA's label for this plan (Custom Button Text per plan), else its default
     const buyboxCta = box.querySelector('.product-form__custom-submit[data-plan-labels]');
@@ -3197,12 +3303,40 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     cta.type = 'button';
     // The buybox CTA's look; without data-plan-labels and the buybox CTA's id, no script takes it for that one
     cta.className = 'button button--full-width button--primary product-form__custom-submit block__animate-button kc-plan-dialog__cta';
-    cta.textContent = (labelKey && labels[labelKey]) || buyboxCta?.dataset?.defaultLabel || '';
+    // The buybox CTA's own markup: its label and loading spinner (karmiAddToCart shows the spinner)
+    const ctaLabel = document.createElement('span');
+    ctaLabel.className = 'kc-cta-label';
+    ctaLabel.textContent = (labelKey && labels[labelKey]) || buyboxCta?.dataset?.defaultLabel || '';
+    cta.appendChild(ctaLabel);
+    const spinner = buyboxCta?.querySelector('.loading__spinner');
+    if (spinner) {
+        const ctaSpinner = spinner.cloneNode(true);
+        ctaSpinner.classList.add('hidden');
+        cta.appendChild(ctaSpinner);
+    }
     cta.addEventListener('click', () => {
-        dialog.close();
-        choose();
-        // After Loop has put the plan in the form (the radio's click runs it at once)
-        setTimeout(() => buyboxCta && buyboxCta.click(), 0);
+        // Straight to checkout with this plan, the way the comparison tables buy one (Victor, 28 Nov: the
+        // plan's card must not show in the buybox first): assets/kc-plan-select.js buy, with the kit and
+        // the plan's Subscription Name. The dialog stays open, its button busy, until the page leaves.
+        const plans = window.KCPlanSelect;
+        // A plan this page cannot buy straight away (KCPlanSelect.canBuy: the same checks as buy): back
+        // to the buybox with the plan chosen there, where its own CTA and messages take over (Astra R6)
+        if (!plans || typeof plans.buy !== 'function' || typeof plans.canBuy !== 'function'
+            || !plans.canBuy(productId, planId)) {
+            dialog.close();
+            choose();
+            return;
+        }
+        Promise.resolve(plans.buy(productId, planId, ctaLabel.textContent, undefined, cta)).then(() => {
+            // A failed add writes its message into the buybox (assets/karmi-add-to-cart.js): close the
+            // dialog, show the plan, and bring the message into view once the card has opened (Astra R6)
+            const error = box.querySelector('.product-form__error-message-wrapper');
+            if (error && !error.hidden) {
+                dialog.close();
+                choose();
+                requestAnimationFrame(() => setTimeout(() => error.scrollIntoView({ block: 'center' }), 50));
+            }
+        });
     });
     footer.appendChild(cta);
     inner.appendChild(body);
@@ -3212,6 +3346,8 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     if (!dialog.open) dialog.showModal();
     // The page behind stays put while the dialog is open (Victor, 27 Nov; assets/kc-buybox.css)
     document.documentElement.classList.add('kc-plan-dialog-open');
+    // Every (i) placed before its first hover, so that hover only fades and lifts it
+    dialog.querySelectorAll('.info-tip').forEach((tip) => kcPlaceDialogTip(dialog, tip));
 }
 
 // KC: a plan card's badge ("Most picked") at the bottom right of the card, in the look and place of the

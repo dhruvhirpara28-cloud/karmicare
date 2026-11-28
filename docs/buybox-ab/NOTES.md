@@ -400,6 +400,137 @@ when the last path part is the handle (`getCurrentPathLoop`).
     **ready**, 0 findings. The real test theme renders the template and the icon, no Liquid error. The
     Astra review of the buybox v2 is complete: R1 to R5, last verdict ready on 9de5fd9.
 
+32. **The Year panel's button buys straight away** (Victor, 28 Nov: it showed the Year card in the buybox
+    before going to checkout). `kcOpenPlanDialog`'s button no longer chooses the plan and presses the
+    buybox CTA: it calls `KCPlanSelect.buy` (the comparison tables' path: karmiAddToCart as a fixed
+    offer with the kit and the plan's Subscription Name) with itself as the busy button (the buybox CTA's
+    label and spinner markup). The dialog stays open until the page leaves; only a failed add closes it
+    and chooses the plan in the buybox, where karmiAddToCart writes Shopify's message.
+    `preview/year_direct_check.py`, `shots/year-direct.json`: at the add the buybox still shows Try once
+    selected, the Year card hidden, the dialog open; payload Year 712155431293 x 3 + three kit lines,
+    "Year Supply", then "Buybox layout: card". A failed add (recorder 422) closes the dialog, shows "Only 2
+    left (test)" and selects the Year. Test theme, real cart: the Year from the panel = plan x 3 + kit,
+    "Year Supply", on to checkout (stopped at the 404). Theme Check exit 0.
+
+33. **Astra R6** (`docs/buybox-ab/review/ASTRA-R6.md`): ready with fixes, 0 P0, 0 P1, 3 P2, all on the paths
+    where the panel's purchase does not happen. Fixed:
+    - A plan buy() cannot buy straight away (its fallback chooses it instead, or nothing) left the dialog
+      open. `kc-plan-select.js` now has `buyProblem()` (buy's own checks, unchanged) and exports
+      `canBuy()`; the panel asks first and, when it cannot, closes and chooses the plan in the buybox.
+    - Back from checkout through the page cache the dialog stayed open with its button busy: a persisted
+      `pageshow` closes any open plan dialog (its close handler frees the page and focus).
+    - After a failed add on a phone the error sat below the screen: it is scrolled into view once the
+      card has opened.
+    - `preview/year_direct_check.py`: the purchase as before; a failed add (422) closes the dialog with the
+      error at y 414 of 844; canBuy false = no cart call, dialog closed, Year chosen, no page lock;
+      pageshow from cache = dialog closed, no lock. The comparison table's 60-Day button still buys the
+      plan with its kit (buy() refactor). Theme Check exit 0; `node --check`.
+
+34. **Astra R7** (`docs/buybox-ab/review/ASTRA-R7.md`): **ready**, 0 findings. All three R6 fixes reproduced
+    and resolved; buyProblem()/buy()/canBuy() equal to the old checks over 672 cases; panel and popup
+    payloads, Link rollback, comparison table purchases and feedback unchanged. Local preview scope, no
+    real cart.
+
+35. **The receipt in the Year panel** (Victor, 28 Nov: the panel buys straight away, so its receipt was
+    gone; "Total today in de onderbalk, met een chevron omhoog voor de details; op desktop alle info").
+    - `kcPlanDialogReceipt` clones the buybox's own receipt (`.kc-pricing-summary`, same markup, texts,
+      (i)s) into the footer above the button and fills it by selling plan ID without selecting the plan:
+      Total today (`kcPlanPrice` of the plan's allocation), "Billed yearly" / "/ year", Care Credit back
+      (the option's return on care, else the plan's %), the Check-up Reward, the Welcome Kit row.
+    - Shared with the buybox receipt so both say the same: `kcReceiptIntervalLabels`,
+      `kcFillReceiptRewards`, `kcPlanGetsWelcomeKit` (the dialog's own kit plan list is gone).
+    - Phone: Total today with a chevron (the sticky bar's disclosure icon, named by "Total today",
+      aria-expanded) that opens the reward rows above it. From 750 px every row shows, no chevron.
+    - The body's bottom room follows the footer's measured height (`--kc-plan-footer-height`,
+      ResizeObserver, disconnected on close).
+    - `preview/receipt_check.py`, `shots/receipt.json`: the panel says exactly what the buybox says with
+      the Year selected (EN €354, Billed yearly / year, €70.80, €40, kit €21 FREE; NL idem); the buybox
+      receipt after the refactor still right for Try once (€67) and 60-Day (€59, Billed every 60 days,
+      €5.90, kit). Footer 142 px closed / 215 px open at 390, 221 px at 1440; the body's padding follows.
+      The footer (i)s open their sheet and give focus back with the receipt open. `year_direct_check`,
+      `qty_check` and the sheet check pass (the tests now click `.kc-plan-dialog__cta`, as the footer's
+      first button is the chevron). Theme Check exit 0.
+
+36. **Astra R8** (`docs/buybox-ab/review/ASTRA-R8.md`): ready with fixes, 0 P0, 0 P1, 1 P2. The receipt
+    refactor kept the buybox receipt identical (EN/NL/FR, Link parity). The P2: closing and reopening the
+    plan dialog before its queued `close` event ran let that event disconnect the new footer observer,
+    drop the new page lock and move focus. Fixed: the dialog's close listener returns when the dialog is
+    open again (the (i) sheet's guard). Reproduced as Astra did (`dialog.close()` and the link's click in
+    one turn) at 1440: dialog open, observer present, page locked, body padding 245 px = footer 221 + 24.
+    Theme Check exit 0.
+
+37. **Astra R9** (`docs/buybox-ab/review/ASTRA-R9.md`): **ready**, 0 findings. R8's race resolved in panel
+    and popup at 1440 and 390; every ordinary close path (Esc, outside click, close button, the purchase's
+    failure close, pageshow) still frees the page, disconnects the observer and returns focus.
+
+38. **The panel receipt at the end of the content** (Victor, 28 Nov: "Zet de receipt maar achteraan de
+    content, niet in de button box"). Replaces result 35's footer placement.
+    - `kcOpenPlanDialog` appends `kcPlanDialogReceipt` to the body after the plan, as its last block; the
+      footer holds only the button again. Every row shows on every width, with the buybox receipt's own
+      top rule and a `lg` gap above it.
+    - Gone with the footer receipt: the chevron toggle, the mobile collapse and its CSS, the footer
+      ResizeObserver and `--kc-plan-footer-height` (and its disconnect in the close listener; R8's
+      `if (dialog.open) return` guard stays). The body's bottom room is the fixed formula from before
+      result 35 again (footer padding + button + 2 × `lg`: 100 px at 390, 112 px at 1440).
+    - `preview/receipt_check.py` (rewritten), `shots/receipt.json`: EN and NL at 390 and 1440, the receipt
+      is in the body, last, right after the plan card; 0 toggles; the footer holds only the CTA; scrolled
+      to the end the receipt ends 31 px (390) / 39 px (1440) above the footer. The values equal the buybox
+      with the Year selected (EN €354, Billed yearly / year, €70.80, €40, kit €21 FREE; NL idem); the buybox
+      receipt is unchanged for Try once (€67) and 60-Day (€59, €5.90, kit).
+    - `year_direct_check` (Try once still selected at the add, Year x 3 + kit, "Year Supply"; 422 closes
+      and shows the error in view; canBuy false; pageshow), `qty_check` and `sheet_check` (all 4 panel
+      (i)s: 2 pills + 2 receipt rows open the sheet, the panel stays open) pass. Theme Check exit 0;
+      `node --check`.
+
+39. **The (i) popovers stay inside the plan dialog on desktop** (Victor, 28 Nov: "op desktop komen de
+    tooltip hover buiten scherm", NL "€ 40 controlebeloning" in the side panel). Cause: the chips' popovers
+    open to the left of their (i) (right-aligned for the buybox at 1024 px), and in the dialog a short chip
+    left the 240 px popover 32 px past the column, cut off by the scrolling body. With the (i) just under
+    the title bar the first chip's popover was also cut off at the top (popup: at the content top already).
+    - `kcPlaceDialogTip` (assets/loop-widget.js): centred on the (i) where it fits, else against the
+      content column's edge, the arrow kept on the (i) (`--kc-tip-left`, `--kc-tip-arrow`); below the (i)
+      (`.kc-tip-below`, the arrow turned) when the title bar leaves no room above and there is room below.
+      Placed for every (i) when the dialog opens, and again on pointerover and focusin. A popover that does
+      not show (the phone's (i) sheet) is skipped. CSS in assets/kc-buybox.css after the chips' rules.
+    - `preview/tip_edge_check.py`, `shots/tip-edges.json`: side panel and popup, EN and NL, 1440, 1024 and
+      800, every (i) at the content top and just under the title bar: all inside the column, clear of their
+      (i), arrow within 2 px of the (i)'s centre (before: 4 of 4 per width off the column in the panel, NL
+      check-up chip 32 px). Orca's mouse move does not set `:hover` in this tab, so the shots force the
+      hover look (`active-tip`, same rules): `candidate-nl-1440-panel-tip-hover.png`,
+      `popup-nl-1440-tip-below.png`. `sheet_check` (phones, all 4 panel (i)s, 1440 behaviour) passes.
+      Theme Check exit 0; `node --check`.
+    - Outside the dialog (sweep of the Duo page): only the comparison table's "2× a year" popover runs past
+      its box, 3 to 7 px at 1024 and about 160 px at 800 (inside the table's scroll box). Fixed in result 40.
+
+40. **The comparison table's last column opens its (i) popovers to the left** (follow-up to result 39).
+    Centred on its (i), the Year column's "2× a year" popover ran past the window's right edge below
+    1280 px: 3 to 7 px at 1024, about 60 at 900, 112 at 800. From 750 px the last plan column's popovers
+    now sit right-aligned to their (i) with the arrow on it, as the buybox chips do
+    (assets/product-compare-plans.css after the columns' z-index rule; CSS only). The Year is the only
+    plan column with an (i) today. Phones keep their placement and the (i) sheet (the rule starts at 750).
+    - `preview/compare_tip_check.py`, `shots/compare-tips.json`: EN and NL at 1440, 1280, 1024, 900 and
+      800, every (i) in the table: all inside the window and every clipping box; the Year's arrow 0 px off
+      its (i). The label column's arrows sit 6 px left of their (i) as before (two stylesheets each move
+      the arrow by half its width); not changed. `preview/build.py` now also swaps in the lane's
+      product-compare-plans.css. Shot: `candidate-nl-1024-compare-year-tip.png` (hover look forced).
+      Theme Check exit 0.
+
+41. **The copy lane's buybox v2 copy on this branch, and the Year panel's last sentence** (Victor, 28 Nov:
+    "mergen naar merchant edit de laatste updates").
+    - Cherry-picked source-copy `aa65716` (as `e59dc9c`, `-x`): "One-time · N Duos" / "Eenmalig · N duo's"
+      / "Achat unique · N duos" and the one-time CTA in every locale, Care Credit in the receipt line, the
+      FAQ category and the comparison row label, the plural Care Credit tooltip. Value changes only, no key
+      renamed. Applied cleanly on d9582f2. The copy lane's docs commits (`a56efce` rows, `1334032`
+      decisions) stay on its branch.
+    - `plan_panel_text` (Year): `aa65716` had the EN sentence as a VOORSTEL "for a quick OK". Victor chose
+      a combination of the live sentence and his NL (version 2 of 3): EN "So you walk in with more
+      confidence, and out with peace of mind.", NL "Zo stap je zelfzekerder naar binnen, en met een gerust
+      hart weer naar buiten.", FR "Ainsi, vous entrez avec plus d’assurance, et ressortez l’esprit
+      tranquille." EN in the template; NL and FR go to the copy lane's registration round.
+    - `preview/build.py` reads the panel text from the worktree's Duo template now (it had the 27 Nov
+      VOORSTEL hard-coded). `qty_check`: titles "One-time · 3 Duos", "Eenmalig · 2 duo's", "Achat unique ·
+      2 duos", purchases unchanged. Theme Check exit 0; template JSON valid.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the

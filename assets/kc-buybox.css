@@ -440,6 +440,13 @@ html.kc-plan-dialog-open {
     calc(var(--kc-responsive-spacing-layout-md) + var(--kc-responsive-size-button-lg-height) + 2 * var(--kc-responsive-spacing-layout-lg));
 }
 
+/* The buybox receipt for the dialog's plan ends its content (assets/loop-widget.js kcPlanDialogReceipt,
+   Victor 28 Nov): the buybox's own rows, type and top rule, every row on every width */
+.kc-buybox .kc-pricing-summary.kc-plan-dialog__receipt {
+  display: block;
+  margin-top: var(--kc-responsive-spacing-layout-lg);
+}
+
 /* The button's footer is glass over the scrolling content (Victor, 27 Nov), as the sticky bar and the
    professional cards: the glass fill, its hairline on top and the library's blur */
 .kc-buybox .kc-plan-dialog__footer {
@@ -925,6 +932,45 @@ body .kc-buybox .loop-subscription-group:has(.kc-plan-badge):has(.loop-subscript
   right: calc(var(--kc-responsive-size-icon-sm) / 2 - 6px);
   margin-left: 0;
   transform: none;
+}
+
+/* In a plan dialog every (i)'s popover stays inside the content column (Victor, 28 Nov: on desktop the
+   chips' popovers ran off the panel). assets/loop-widget.js kcPlaceDialogTip sets its left edge and the
+   arrow's place on the (i) (--kc-tip-left, --kc-tip-arrow) and, when the title bar leaves no room above,
+   .kc-tip-below. Hover still only fades it in and lifts it 8 px (down when below). */
+.kc-buybox .kc-plan-dialog .info-tip.kc-tip-placed .info-tip-popover {
+  left: var(--kc-tip-left);
+  right: auto;
+  transform: none;
+}
+
+.kc-buybox .kc-plan-dialog .info-tip.kc-tip-placed:hover .info-tip-popover,
+.kc-buybox .kc-plan-dialog .info-tip.kc-tip-placed.active-tip .info-tip-popover {
+  transform: translateY(-8px);
+}
+
+.kc-buybox .kc-plan-dialog .info-tip.kc-tip-placed .info-tip-popover::after {
+  left: var(--kc-tip-arrow);
+  right: auto;
+  margin-left: -6px;
+  transform: none;
+}
+
+.kc-buybox .kc-plan-dialog .info-tip.kc-tip-placed.kc-tip-below .info-tip-popover {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+
+.kc-buybox .kc-plan-dialog .info-tip.kc-tip-placed.kc-tip-below:hover .info-tip-popover,
+.kc-buybox .kc-plan-dialog .info-tip.kc-tip-placed.kc-tip-below.active-tip .info-tip-popover {
+  transform: translateY(8px);
+}
+
+/* The arrow turned to point up at the (i), in the popover's own colour (the top border's) */
+.kc-buybox .kc-plan-dialog .info-tip.kc-tip-placed.kc-tip-below .info-tip-popover::after {
+  top: auto;
+  bottom: 100%;
+  transform: rotate(180deg);
 }
 
 .kc-buybox .info-tip .info-icon {

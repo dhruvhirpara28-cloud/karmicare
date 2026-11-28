@@ -95,7 +95,7 @@ load(f'/products/{HANDLE}')
 ev("document.querySelector('.kc-buybox .kc-plan-link__btn').click()")
 time.sleep(1)
 no_checkout()
-ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__footer button').click()")
+ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__cta').click()")
 result['buy Year from the side panel'] = cart_after_buy()
 
 ev("fetch('/cart/clear.js', { method: 'POST' }).then(() => 1)")

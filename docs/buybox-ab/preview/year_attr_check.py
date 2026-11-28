@@ -65,7 +65,7 @@ load()
 ev(RECORD)
 ev("document.querySelector('.kc-buybox .kc-plan-link__btn').click()")
 time.sleep(1)
-ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__footer button').click()")
+ev("document.querySelector('.kc-buybox dialog.kc-plan-dialog .kc-plan-dialog__cta').click()")
 result['Year from the side panel'] = calls_after_move()
 
 load()

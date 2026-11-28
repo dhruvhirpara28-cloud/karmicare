@@ -1,0 +1,90 @@
+{
+ "button": {
+  "label": "Begin your Karmicare Year",
+  "spinner": true
+ },
+ "buy": [
+  {
+   "url": "/cart/update.js",
+   "body": {
+    "attributes": {
+     "Subscription Name": "Year Supply"
+    }
+   }
+  },
+  {
+   "url": "/cart/add.js",
+   "body": {
+    "items": [
+     {
+      "id": 58451672170877,
+      "quantity": 3,
+      "selling_plan": 712155431293
+     },
+     {
+      "id": 58801117200765,
+      "quantity": 1,
+      "properties": {
+       "_welcome_kit": "true"
+      },
+      "parent_id": 58451672170877
+     },
+     {
+      "id": 58801116840317,
+      "quantity": 1,
+      "properties": {
+       "_welcome_kit": "true"
+      },
+      "parent_id": 58451672170877
+     },
+     {
+      "id": 42732469092534,
+      "quantity": 1,
+      "properties": {
+       "_welcome_kit": "true"
+      },
+      "parent_id": 58451672170877
+     }
+    ],
+    "attributes": {
+     "Subscription Name": "Year Supply"
+    }
+   },
+   "buybox": {
+    "selected": "Try Once · 1 Duo",
+    "yearCardShown": false,
+    "dialogOpen": true
+   }
+  },
+  {
+   "url": "/cart/update.js",
+   "body": {
+    "attributes": {
+     "Buybox layout": "card"
+    }
+   }
+  }
+ ],
+ "failed add, after": {
+  "dialogOpen": false,
+  "errorShown": true,
+  "error": "Only 2 left (test)",
+  "selected": "\n                            The Karmicare Year\n                          "
+ },
+ "failed add, error in view": {
+  "top": 413,
+  "bottom": 431,
+  "viewport": 844,
+  "inView": true
+ },
+ "cannot buy straight away": {
+  "cartCalls": 0,
+  "dialogOpen": false,
+  "pageLocked": false,
+  "selected": "The Karmicare Year"
+ },
+ "pageshow from cache": {
+  "dialogOpen": false,
+  "pageLocked": false
+ }
+}
