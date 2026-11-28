@@ -515,6 +515,22 @@ when the last path part is the handle (`getCurrentPathLoop`).
       product-compare-plans.css. Shot: `candidate-nl-1024-compare-year-tip.png` (hover look forced).
       Theme Check exit 0.
 
+41. **The copy lane's buybox v2 copy on this branch, and the Year panel's last sentence** (Victor, 28 Nov:
+    "mergen naar merchant edit de laatste updates").
+    - Cherry-picked source-copy `aa65716` (as `e59dc9c`, `-x`): "One-time · N Duos" / "Eenmalig · N duo's"
+      / "Achat unique · N duos" and the one-time CTA in every locale, Care Credit in the receipt line, the
+      FAQ category and the comparison row label, the plural Care Credit tooltip. Value changes only, no key
+      renamed. Applied cleanly on d9582f2. The copy lane's docs commits (`a56efce` rows, `1334032`
+      decisions) stay on its branch.
+    - `plan_panel_text` (Year): `aa65716` had the EN sentence as a VOORSTEL "for a quick OK". Victor chose
+      a combination of the live sentence and his NL (version 2 of 3): EN "So you walk in with more
+      confidence, and out with peace of mind.", NL "Zo stap je zelfzekerder naar binnen, en met een gerust
+      hart weer naar buiten.", FR "Ainsi, vous entrez avec plus d’assurance, et ressortez l’esprit
+      tranquille." EN in the template; NL and FR go to the copy lane's registration round.
+    - `preview/build.py` reads the panel text from the worktree's Duo template now (it had the 27 Nov
+      VOORSTEL hard-coded). `qty_check`: titles "One-time · 3 Duos", "Eenmalig · 2 duo's", "Achat unique ·
+      2 duos", purchases unchanged. Theme Check exit 0; template JSON valid.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the
