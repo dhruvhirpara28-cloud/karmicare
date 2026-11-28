@@ -674,6 +674,30 @@ body.night-mode .pc-kit-poptitle {
   z-index: 40;
 }
 
+/* The last plan column's (i) popovers open to the left of their (i), right-aligned to it with the arrow
+   on it, as the buybox chips' (assets/kc-buybox.css .kc-return_care). Centred, the Year's "2× a year"
+   ran past the window's right edge below 1280 px (Victor, 28 Nov: tooltips off the screen on desktop).
+   Phones keep their own placement (and the (i) sheet, assets/kc-info-sheet.js). */
+@media screen and (min-width: 750px) {
+  .plan-compare--kc .pc-col[data-plan]:last-child .info-tip-popover {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+
+  .plan-compare--kc .pc-col[data-plan]:last-child .info-tip:hover .info-tip-popover,
+  .plan-compare--kc .pc-col[data-plan]:last-child .info-tip.active-tip .info-tip-popover {
+    transform: translateY(-8px);
+  }
+
+  .plan-compare--kc .pc-col[data-plan]:last-child .info-tip-popover::after {
+    left: auto;
+    right: calc(var(--kc-responsive-size-icon-sm) / 2 - 6px);
+    margin-left: 0;
+    transform: none;
+  }
+}
+
 @media screen and (max-width: 749px) {
   /* Keyboard focus scrolls a plan CTA clear of the sticky label column, not under it, and a
      gutter clear of the right edge with its focus ring (R39b B2). The labels stick at the

@@ -19,7 +19,7 @@ import copy_proposals  # noqa: E402
 LIVE, WORKTREE, SERVE = (Path(a) for a in sys.argv[1:4])
 PID = '15977093923197'
 HANDLE = 'karmicare-biorhythmic-oral-care-system'
-ASSETS = ['loop-widget.js', 'kc-plan-select.js', 'kc-buybox.css', 'karmi-add-to-cart.js']
+ASSETS = ['loop-widget.js', 'kc-plan-select.js', 'kc-buybox.css', 'karmi-add-to-cart.js', 'product-compare-plans.css']
 PAGES = {'en': 'duo.html', 'nl': 'duo-nl.html', 'fr': 'duo-fr.html'}
 LOCALES = {'en': 'en.default.json', 'nl': 'nl.json', 'fr': 'fr.json'}
 

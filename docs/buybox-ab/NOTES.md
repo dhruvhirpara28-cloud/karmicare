@@ -500,7 +500,20 @@ when the last path part is the handle (`getCurrentPathLoop`).
       `popup-nl-1440-tip-below.png`. `sheet_check` (phones, all 4 panel (i)s, 1440 behaviour) passes.
       Theme Check exit 0; `node --check`.
     - Outside the dialog (sweep of the Duo page): only the comparison table's "2× a year" popover runs past
-      its box, 3 to 7 px at 1024 and about 160 px at 800 (inside the table's scroll box). Not changed here.
+      its box, 3 to 7 px at 1024 and about 160 px at 800 (inside the table's scroll box). Fixed in result 40.
+
+40. **The comparison table's last column opens its (i) popovers to the left** (follow-up to result 39).
+    Centred on its (i), the Year column's "2× a year" popover ran past the window's right edge below
+    1280 px: 3 to 7 px at 1024, about 60 at 900, 112 at 800. From 750 px the last plan column's popovers
+    now sit right-aligned to their (i) with the arrow on it, as the buybox chips do
+    (assets/product-compare-plans.css after the columns' z-index rule; CSS only). The Year is the only
+    plan column with an (i) today. Phones keep their placement and the (i) sheet (the rule starts at 750).
+    - `preview/compare_tip_check.py`, `shots/compare-tips.json`: EN and NL at 1440, 1280, 1024, 900 and
+      800, every (i) in the table: all inside the window and every clipping box; the Year's arrow 0 px off
+      its (i). The label column's arrows sit 6 px left of their (i) as before (two stylesheets each move
+      the arrow by half its width); not changed. `preview/build.py` now also swaps in the lane's
+      product-compare-plans.css. Shot: `candidate-nl-1024-compare-year-tip.png` (hover look forced).
+      Theme Check exit 0.
 
 ## Not tested here (needs a dev theme with a cart, no payment)
 
