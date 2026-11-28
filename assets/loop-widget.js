@@ -3103,6 +3103,37 @@ function kcPlanDialogReceipt(productId, planId) {
 }
 
 /**
+ * KC: an (i)'s hover popover inside a plan dialog stays inside the dialog's content column (Victor, 28 Nov:
+ * on desktop the chips' popovers ran off the panel, as they open to the left of their (i)). Centred on the
+ * (i) where it fits, else against the column's edge, the arrow still on the (i); below the (i) when the
+ * title bar leaves no room above and there is room below. Measured from layout boxes, so the popover's
+ * own hover transform and the dialog's opening slide do not count (assets/kc-buybox.css .kc-tip-placed).
+ * A popover that does not show (the (i) sheet on a phone, assets/kc-info-sheet.js) is left alone.
+ */
+function kcPlaceDialogTip(dialog, tip) {
+    const popover = tip.querySelector(':scope > .info-tip-popover');
+    const body = dialog.querySelector('.kc-plan-dialog__body');
+    if (!popover || !body || !popover.offsetWidth) return;
+    const icon = (tip.querySelector('.info-icon') || tip).getBoundingClientRect();
+    const box = tip.getBoundingClientRect();
+    const area = body.getBoundingClientRect();
+    const style = getComputedStyle(body);
+    const min = area.left + body.clientLeft + parseFloat(style.paddingLeft);
+    const max = area.left + body.clientLeft + body.clientWidth - parseFloat(style.paddingRight);
+    const width = popover.offsetWidth;
+    const centre = icon.left + icon.width / 2;
+    const left = Math.max(min, Math.min(centre - width / 2, max - width));
+    tip.style.setProperty('--kc-tip-left', `${Math.round(left - box.left)}px`);
+    tip.style.setProperty('--kc-tip-arrow', `${Math.round(centre - left)}px`);
+    // The popover sits 10 px off the (i) and moves 8 px further on hover
+    const header = dialog.querySelector('.kc-plan-dialog__header');
+    const top = header ? header.getBoundingClientRect().bottom : area.top;
+    const room = popover.offsetHeight + 18;
+    tip.classList.toggle('kc-tip-below', box.top - room < top && box.bottom + room <= area.bottom);
+    tip.classList.add('kc-tip-placed');
+}
+
+/**
  * KC: a plan link's plan in a <dialog> instead of its card (Loop block "Plan link opens", Victor 26 Nov):
  * "popup" in the middle of the screen over a soft blur, "panel" as a side panel with the landed still of
  * the kit above the plan (the hero animation's data-still: Awake in Day, Asleep in Night). The plan is
@@ -3145,6 +3176,14 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
             document.documentElement.classList.remove('kc-plan-dialog-open');
             if (dialog.kcOpener && dialog.kcOpener.isConnected) dialog.kcOpener.focus({ preventScroll: true });
         });
+        // An (i)'s popover is placed again as the pointer or focus reaches it: the content may have
+        // scrolled or the window changed size since the dialog opened (kcPlaceDialogTip)
+        const placeTip = (event) => {
+            const tip = event.target.closest && event.target.closest('.info-tip');
+            if (tip && dialog.contains(tip)) kcPlaceDialogTip(dialog, tip);
+        };
+        dialog.addEventListener('pointerover', placeTip);
+        dialog.addEventListener('focusin', placeTip);
         box.appendChild(dialog);
     }
     dialog.className = `kc-plan-dialog kc-plan-dialog--${mode}`;
@@ -3307,6 +3346,8 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
     if (!dialog.open) dialog.showModal();
     // The page behind stays put while the dialog is open (Victor, 27 Nov; assets/kc-buybox.css)
     document.documentElement.classList.add('kc-plan-dialog-open');
+    // Every (i) placed before its first hover, so that hover only fades and lifts it
+    dialog.querySelectorAll('.info-tip').forEach((tip) => kcPlaceDialogTip(dialog, tip));
 }
 
 // KC: a plan card's badge ("Most picked") at the bottom right of the card, in the look and place of the

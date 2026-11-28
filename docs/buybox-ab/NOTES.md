@@ -482,6 +482,26 @@ when the last path part is the handle (`getCurrentPathLoop`).
       (i)s: 2 pills + 2 receipt rows open the sheet, the panel stays open) pass. Theme Check exit 0;
       `node --check`.
 
+39. **The (i) popovers stay inside the plan dialog on desktop** (Victor, 28 Nov: "op desktop komen de
+    tooltip hover buiten scherm", NL "€ 40 controlebeloning" in the side panel). Cause: the chips' popovers
+    open to the left of their (i) (right-aligned for the buybox at 1024 px), and in the dialog a short chip
+    left the 240 px popover 32 px past the column, cut off by the scrolling body. With the (i) just under
+    the title bar the first chip's popover was also cut off at the top (popup: at the content top already).
+    - `kcPlaceDialogTip` (assets/loop-widget.js): centred on the (i) where it fits, else against the
+      content column's edge, the arrow kept on the (i) (`--kc-tip-left`, `--kc-tip-arrow`); below the (i)
+      (`.kc-tip-below`, the arrow turned) when the title bar leaves no room above and there is room below.
+      Placed for every (i) when the dialog opens, and again on pointerover and focusin. A popover that does
+      not show (the phone's (i) sheet) is skipped. CSS in assets/kc-buybox.css after the chips' rules.
+    - `preview/tip_edge_check.py`, `shots/tip-edges.json`: side panel and popup, EN and NL, 1440, 1024 and
+      800, every (i) at the content top and just under the title bar: all inside the column, clear of their
+      (i), arrow within 2 px of the (i)'s centre (before: 4 of 4 per width off the column in the panel, NL
+      check-up chip 32 px). Orca's mouse move does not set `:hover` in this tab, so the shots force the
+      hover look (`active-tip`, same rules): `candidate-nl-1440-panel-tip-hover.png`,
+      `popup-nl-1440-tip-below.png`. `sheet_check` (phones, all 4 panel (i)s, 1440 behaviour) passes.
+      Theme Check exit 0; `node --check`.
+    - Outside the dialog (sweep of the Duo page): only the comparison table's "2× a year" popover runs past
+      its box, 3 to 7 px at 1024 and about 160 px at 800 (inside the table's scroll box). Not changed here.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the
