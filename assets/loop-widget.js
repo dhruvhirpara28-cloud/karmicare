@@ -3158,6 +3158,9 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
             kcCloseSheet(dialog);
         });
         dialog.addEventListener('close', () => {
+            // Opened again before this event came: the new opening keeps its lock, footer observer and
+            // focus (Astra R8, as the (i) sheet's close in assets/kc-info-sheet.js)
+            if (dialog.open) return;
             // The page scrolls again (locked while the dialog is open)
             document.documentElement.classList.remove('kc-plan-dialog-open');
             if (dialog.kcFooterObserver) {

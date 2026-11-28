@@ -451,6 +451,14 @@ when the last path part is the handle (`getCurrentPathLoop`).
       `qty_check` and the sheet check pass (the tests now click `.kc-plan-dialog__cta`, as the footer's
       first button is the chevron). Theme Check exit 0.
 
+36. **Astra R8** (`docs/buybox-ab/review/ASTRA-R8.md`): ready with fixes, 0 P0, 0 P1, 1 P2. The receipt
+    refactor kept the buybox receipt identical (EN/NL/FR, Link parity). The P2: closing and reopening the
+    plan dialog before its queued `close` event ran let that event disconnect the new footer observer,
+    drop the new page lock and move focus. Fixed: the dialog's close listener returns when the dialog is
+    open again (the (i) sheet's guard). Reproduced as Astra did (`dialog.close()` and the link's click in
+    one turn) at 1440: dialog open, observer present, page locked, body padding 245 px = footer 221 + 24.
+    Theme Check exit 0.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the
