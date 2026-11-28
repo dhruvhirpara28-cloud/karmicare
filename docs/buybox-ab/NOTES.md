@@ -463,6 +463,25 @@ when the last path part is the handle (`getCurrentPathLoop`).
     and popup at 1440 and 390; every ordinary close path (Esc, outside click, close button, the purchase's
     failure close, pageshow) still frees the page, disconnects the observer and returns focus.
 
+38. **The panel receipt at the end of the content** (Victor, 28 Nov: "Zet de receipt maar achteraan de
+    content, niet in de button box"). Replaces result 35's footer placement.
+    - `kcOpenPlanDialog` appends `kcPlanDialogReceipt` to the body after the plan, as its last block; the
+      footer holds only the button again. Every row shows on every width, with the buybox receipt's own
+      top rule and a `lg` gap above it.
+    - Gone with the footer receipt: the chevron toggle, the mobile collapse and its CSS, the footer
+      ResizeObserver and `--kc-plan-footer-height` (and its disconnect in the close listener; R8's
+      `if (dialog.open) return` guard stays). The body's bottom room is the fixed formula from before
+      result 35 again (footer padding + button + 2 × `lg`: 100 px at 390, 112 px at 1440).
+    - `preview/receipt_check.py` (rewritten), `shots/receipt.json`: EN and NL at 390 and 1440, the receipt
+      is in the body, last, right after the plan card; 0 toggles; the footer holds only the CTA; scrolled
+      to the end the receipt ends 31 px (390) / 39 px (1440) above the footer. The values equal the buybox
+      with the Year selected (EN €354, Billed yearly / year, €70.80, €40, kit €21 FREE; NL idem); the buybox
+      receipt is unchanged for Try once (€67) and 60-Day (€59, €5.90, kit).
+    - `year_direct_check` (Try once still selected at the add, Year x 3 + kit, "Year Supply"; 422 closes
+      and shows the error in view; canBuy false; pageshow), `qty_check` and `sheet_check` (all 4 panel
+      (i)s: 2 pills + 2 receipt rows open the sheet, the panel stays open) pass. Theme Check exit 0;
+      `node --check`.
+
 ## Not tested here (needs a dev theme with a cart, no payment)
 
 - Cart and checkout lines for one time (1 Duo, no selling plan, no kit, no "Subscription Name") and the

@@ -5,17 +5,6 @@
   "sub": "€0.56 per brushing · no Care Credit one-time"
  },
  "en 390 panel": {
-  "rows": [],
-  "total": "Total today €354",
-  "sub": "Billed yearly / year",
-  "toggleShown": true,
-  "expanded": "false",
-  "toggleName": "Total today",
-  "footerHeight": 142,
-  "bodyPaddingBottom": "162px",
-  "ctaBelowReceipt": true
- },
- "en 390 panel opened": {
   "rows": [
    "Care Credit back in your account €70.80",
    "Dental Check-up Reward €40",
@@ -23,12 +12,22 @@
   ],
   "total": "Total today €354",
   "sub": "Billed yearly / year",
-  "toggleShown": true,
-  "expanded": "true",
-  "toggleName": "Total today",
-  "footerHeight": 215,
-  "bodyPaddingBottom": "235px",
-  "ctaBelowReceipt": true
+  "inBody": true,
+  "lastInBody": true,
+  "afterPlan": true,
+  "toggles": 0,
+  "footerChildren": [
+   "button button--full-width button--primary product-form__custom-submit block__animate-button kc-plan-dialog__cta"
+  ],
+  "topRule": "1px",
+  "bodyPaddingBottom": "100px",
+  "footerHeight": 81
+ },
+ "en 390 panel, scrolled to the end": {
+  "scrolledToEnd": true,
+  "receiptBottom": 732,
+  "footerTop": 763,
+  "clearOfFooter": true
  },
  "en 390 buybox, Year selected": {
   "rows": [
@@ -60,12 +59,22 @@
   ],
   "total": "Total today €354",
   "sub": "Billed yearly / year",
-  "toggleShown": false,
-  "expanded": "false",
-  "toggleName": "Total today",
-  "footerHeight": 221,
+  "inBody": true,
+  "lastInBody": true,
+  "afterPlan": true,
+  "toggles": 0,
+  "footerChildren": [
+   "button button--full-width button--primary product-form__custom-submit block__animate-button kc-plan-dialog__cta"
+  ],
+  "topRule": "1px",
   "bodyPaddingBottom": "112px",
-  "ctaBelowReceipt": true
+  "footerHeight": 89
+ },
+ "en 1440 panel, scrolled to the end": {
+  "scrolledToEnd": true,
+  "receiptBottom": 772,
+  "footerTop": 811,
+  "clearOfFooter": true
  },
  "en 1440 buybox, Year selected": {
   "rows": [
@@ -90,17 +99,6 @@
   "sub": "€ 0,56 per poetsbeurt · geen Care Credit eenmalig"
  },
  "nl 390 panel": {
-  "rows": [],
-  "total": "Totaal vandaag € 354",
-  "sub": "Jaarlijks gefactureerd / jaar",
-  "toggleShown": true,
-  "expanded": "false",
-  "toggleName": "Totaal vandaag",
-  "footerHeight": 142,
-  "bodyPaddingBottom": "162px",
-  "ctaBelowReceipt": true
- },
- "nl 390 panel opened": {
   "rows": [
    "Care Credit terug op je account € 70,80",
    "Controlebeloning € 40",
@@ -108,12 +106,22 @@
   ],
   "total": "Totaal vandaag € 354",
   "sub": "Jaarlijks gefactureerd / jaar",
-  "toggleShown": true,
-  "expanded": "true",
-  "toggleName": "Totaal vandaag",
-  "footerHeight": 236,
-  "bodyPaddingBottom": "256px",
-  "ctaBelowReceipt": true
+  "inBody": true,
+  "lastInBody": true,
+  "afterPlan": true,
+  "toggles": 0,
+  "footerChildren": [
+   "button button--full-width button--primary product-form__custom-submit block__animate-button kc-plan-dialog__cta"
+  ],
+  "topRule": "1px",
+  "bodyPaddingBottom": "100px",
+  "footerHeight": 81
+ },
+ "nl 390 panel, scrolled to the end": {
+  "scrolledToEnd": true,
+  "receiptBottom": 732,
+  "footerTop": 763,
+  "clearOfFooter": true
  },
  "nl 390 buybox, Year selected": {
   "rows": [
@@ -145,12 +153,22 @@
   ],
   "total": "Totaal vandaag € 354",
   "sub": "Jaarlijks gefactureerd / jaar",
-  "toggleShown": false,
-  "expanded": "false",
-  "toggleName": "Totaal vandaag",
-  "footerHeight": 221,
-  "bodyPaddingBottom": "245px",
-  "ctaBelowReceipt": true
+  "inBody": true,
+  "lastInBody": true,
+  "afterPlan": true,
+  "toggles": 0,
+  "footerChildren": [
+   "button button--full-width button--primary product-form__custom-submit block__animate-button kc-plan-dialog__cta"
+  ],
+  "topRule": "1px",
+  "bodyPaddingBottom": "112px",
+  "footerHeight": 89
+ },
+ "nl 1440 panel, scrolled to the end": {
+  "scrolledToEnd": true,
+  "receiptBottom": 772,
+  "footerTop": 811,
+  "clearOfFooter": true
  },
  "nl 1440 buybox, Year selected": {
   "rows": [

@@ -3063,12 +3063,12 @@ window.addEventListener('pageshow', (event) => {
 });
 
 /**
- * KC: the buybox receipt for a plan link's plan, for its dialog's footer (Victor, 28 Nov: the panel buys
- * straight away, so it shows what the buybox would): the buybox's own receipt cloned (same markup, texts
- * and (i)s) and filled by selling plan ID, without selecting the plan: Total today (what the checkout
- * charges, kcPlanPrice), its interval, the Care Credit back, the Check-up Reward, the Welcome Kit row.
- * On a phone only the total shows, with a chevron that opens the rest above it; from 750 px all of it
- * (assets/kc-buybox.css .kc-plan-dialog__receipt). Null when the buybox has no receipt or no price.
+ * KC: the buybox receipt for a plan link's plan, as the last block of its dialog's content (Victor, 28 Nov:
+ * the panel buys straight away, so it shows what the buybox would, at the end of the content, not in the
+ * button bar): the buybox's own receipt cloned (same markup, texts and (i)s) and filled by selling plan
+ * ID, without selecting the plan: Total today (what the checkout charges, kcPlanPrice), its interval,
+ * the Care Credit back, the Check-up Reward, the Welcome Kit row (assets/kc-buybox.css
+ * .kc-plan-dialog__receipt). Null when the buybox has no receipt or no price.
  */
 function kcPlanDialogReceipt(productId, planId) {
     const summaryEl = document.querySelector('.kc-pricing-summary[id^="kc-pricing-summary-"]');
@@ -3095,30 +3095,9 @@ function kcPlanDialogReceipt(productId, planId) {
     const option = getLoopSubscriptionContainer(productId)?.querySelector(`option[value="${planId}"]`);
     const creditPct = parseInt(option?.dataset?.returnOnCare) || plan.careCreditPercent || 0;
     const rewards = receipt.querySelector('.kc-pricing-summary__rewards');
-    const hasRewards = rewards && kcFillReceiptRewards(rewards, Math.round(price * creditPct / 100),
-        plan.checkupReward ? loopFormatMoney(4000, true) : '', kcPlanGetsWelcomeKit(planId));
-
-    // The chevron (the sticky bar's disclosure icon) opens the reward rows on a phone; it is named by the
-    // "Total today" label and says open or closed through aria-expanded
-    if (hasRewards) {
-        const totalRow = receipt.querySelector('.kc-pricing-summary__total-row');
-        const totalLabel = receipt.querySelector('.kc-pricing-summary__label');
-        rewards.id = `kc-plan-dialog-receipt-${productId}`;
-        totalLabel.id = `kc-plan-dialog-receipt-label-${productId}`;
-        const toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.className = 'kc-plan-dialog__receipt-toggle';
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.setAttribute('aria-controls', rewards.id);
-        toggle.setAttribute('aria-labelledby', totalLabel.id);
-        toggle.innerHTML = '<svg class="kc-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" '
-            + 'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>';
-        toggle.addEventListener('click', () => {
-            const open = !receipt.classList.contains('is-open');
-            receipt.classList.toggle('is-open', open);
-            toggle.setAttribute('aria-expanded', String(open));
-        });
-        totalRow.appendChild(toggle);
+    if (rewards) {
+        kcFillReceiptRewards(rewards, Math.round(price * creditPct / 100),
+            plan.checkupReward ? loopFormatMoney(4000, true) : '', kcPlanGetsWelcomeKit(planId));
     }
     return receipt;
 }
@@ -3129,8 +3108,9 @@ function kcPlanDialogReceipt(productId, planId) {
  * the kit above the plan (the hero animation's data-still: Awake in Day, Asleep in Night). The plan is
  * the card itself, cloned without its radio, so its texts, prices, chips and benefit lines are Loop's
  * live ones; its badges ("Brushing & Beyond") go on top, above the image, and the block's text for the
- * plan ("Plan popup / side panel: text per plan") under its title and price. The body scrolls; the
- * footer holds the button, fixed at the bottom. The button has the buybox CTA's look and per-plan label
+ * plan ("Plan popup / side panel: text per plan") under its title and price; the buybox receipt for the
+ * plan ends the content (kcPlanDialogReceipt). The body scrolls; the footer holds the button, fixed at
+ * the bottom. The button has the buybox CTA's look and per-plan label
  * and buys that plan straight to checkout (assets/kc-plan-select.js buy, as the comparison tables do;
  * karmiAddToCart with the kit and Subscription Name), so the buybox behind it does not change first
  * (Victor, 28 Nov). A plan it cannot buy straight away (KCPlanSelect.canBuy) or a failed add closes the
@@ -3158,15 +3138,11 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
             kcCloseSheet(dialog);
         });
         dialog.addEventListener('close', () => {
-            // Opened again before this event came: the new opening keeps its lock, footer observer and
-            // focus (Astra R8, as the (i) sheet's close in assets/kc-info-sheet.js)
+            // Opened again before this event came: the new opening keeps its lock and focus (Astra R8, as
+            // the (i) sheet's close in assets/kc-info-sheet.js)
             if (dialog.open) return;
             // The page scrolls again (locked while the dialog is open)
             document.documentElement.classList.remove('kc-plan-dialog-open');
-            if (dialog.kcFooterObserver) {
-                dialog.kcFooterObserver.disconnect();
-                dialog.kcFooterObserver = null;
-            }
             if (dialog.kcOpener && dialog.kcOpener.isConnected) dialog.kcOpener.focus({ preventScroll: true });
         });
         box.appendChild(dialog);
@@ -3275,6 +3251,9 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
         plan.insertBefore(promise, plan.querySelector(':scope > .loop-subscription-group-selling-plans-container'));
     }
     body.appendChild(plan);
+    // The buybox receipt for this plan ends the content (kcPlanDialogReceipt); the footer keeps the button
+    const receipt = kcPlanDialogReceipt(productId, planId);
+    if (receipt) body.appendChild(receipt);
 
     // The buybox CTA's label for this plan (Custom Button Text per plan), else its default
     const buyboxCta = box.querySelector('.product-form__custom-submit[data-plan-labels]');
@@ -3320,18 +3299,7 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
             }
         });
     });
-    // The buybox receipt for this plan above the button (kcPlanDialogReceipt)
-    const receipt = kcPlanDialogReceipt(productId, planId);
-    if (receipt) footer.appendChild(receipt);
     footer.appendChild(cta);
-    // The body keeps room for the footer, whose height now follows the receipt (and its open rows)
-    if (dialog.kcFooterObserver) dialog.kcFooterObserver.disconnect();
-    if (typeof ResizeObserver === 'function') {
-        dialog.kcFooterObserver = new ResizeObserver(() => {
-            inner.style.setProperty('--kc-plan-footer-height', `${Math.ceil(footer.offsetHeight)}px`);
-        });
-        dialog.kcFooterObserver.observe(footer);
-    }
     inner.appendChild(body);
     inner.appendChild(footer);
 
