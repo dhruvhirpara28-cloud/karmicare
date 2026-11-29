@@ -1,0 +1,100 @@
+{
+ "1 sheet, right after the reopen": {
+  "open": true
+ },
+ "1 sheet, 1 s after the reopen": {
+  "open": true,
+  "pageLocked": true
+ },
+ "1 panel, 1 s after the reopen": {
+  "open": true,
+  "pageLocked": true
+ },
+ "2 panel open, before the update": {
+  "panelKit": 1,
+  "buyboxKit": 1
+ },
+ "2 panel open, after one Loop update": {
+  "panelKit": 1,
+  "buyboxKit": 1
+ },
+ "3 candidate, as loaded": {
+  "optionIn": "top",
+  "optionShown": true,
+  "tryOnceLinkShown": false
+ },
+ "3 candidate, one-time at bottom": {
+  "optionIn": "top",
+  "optionShown": true,
+  "tryOnceLinkShown": false
+ },
+ "3 off, as loaded": {
+  "optionIn": "top",
+  "optionShown": false,
+  "tryOnceLinkShown": true
+ },
+ "3 off, one-time at bottom": {
+  "optionIn": "bottom",
+  "optionShown": false,
+  "tryOnceLinkShown": true
+ },
+ "3 off, one-time at bottom, Try once link buys": [
+  {
+   "url": "/cart/update.js",
+   "body": {
+    "attributes": {
+     "Subscription Name": ""
+    }
+   }
+  },
+  {
+   "url": "/cart/add.js",
+   "body": {
+    "items": [
+     {
+      "id": 58451672170877,
+      "quantity": 1
+     }
+    ]
+   }
+  },
+  {
+   "url": "/cart/update.js",
+   "body": {
+    "attributes": {
+     "Buybox layout": "link"
+    }
+   }
+  }
+ ],
+ "4 as published": {
+  "badges": {
+   "712106115453": "Most picked"
+  },
+  "asLink": [
+   "712155431293"
+  ],
+  "compareOnce": [
+   "712106115453"
+  ],
+  "panel": {
+   "712155431293": "Your dentist sees you once or "
+  },
+  "warned": false
+ },
+ "4 a translation without the ID, IDs by space and new line": {
+  "badges": {
+   "712106115453": "Meest gekozen"
+  },
+  "asLink": [
+   "712155431293",
+   "712106115453"
+  ],
+  "compareOnce": [
+   "712106115453",
+   "712155431293"
+  ],
+  "panel": {},
+  "warned": true
+ }
+}

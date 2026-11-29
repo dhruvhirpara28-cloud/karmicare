@@ -2149,11 +2149,12 @@ function updateWelcomeKitUI(productId) {
         return; // Already present, no need to recreate
     }
 
-    // Remove from other places (like inactive plans)
-    const existingSections = document.querySelectorAll(".loop-welcome-kit-section");
-    if (existingSections) {
-        existingSections.forEach(section => section.remove());
-    }
+    // Remove from other places (like inactive plans). KC: not the plan dialog's own (kcOpenPlanDialog
+    // builds it for the dialog's plan), which a Loop update while the dialog is open took away (the
+    // desk's read, 28 Nov)
+    document.querySelectorAll(".loop-welcome-kit-section").forEach((section) => {
+        if (!section.closest("dialog.kc-plan-dialog")) section.remove();
+    });
 
     const qualifies = checkPlanQualifiesForWelcomeKit(productId);
     if (!qualifies) return;
@@ -2983,14 +2984,18 @@ function kcPlanExtras(productId) {
     } catch (e) {
         data = {};
     }
+    // A line without "selling plan ID:" in front is dropped, in any language (a translation that lost the
+    // ID loses the badge or text there): said once in the console, as the plan labels do
+    const dropped = [];
     String(data.badges || '').split(/\r?\n/).forEach((line) => {
         const colon = line.indexOf(':');
-        if (colon < 0) return;
-        const planId = line.slice(0, colon).trim();
-        const label = line.slice(colon + 1).trim();
+        const planId = colon < 0 ? '' : line.slice(0, colon).trim();
+        const label = colon < 0 ? '' : line.slice(colon + 1).trim();
         if (/^\d+$/.test(planId) && label) extras.badges[planId] = label;
+        else if (line.trim()) dropped.push(line.trim());
     });
-    const ids = (value) => String(value || '').split(',').map((id) => id.trim()).filter((id) => /^\d+$/.test(id));
+    // Selling plan IDs separated by commas, spaces or new lines
+    const ids = (value) => String(value || '').split(/[\s,]+/).filter((id) => /^\d+$/.test(id));
     extras.compareOnce = ids(data.compareOnce);
     extras.asLink = ids(data.asLink);
     extras.chipsSelectedOnly = data.chipsSelectedOnly === true;
@@ -2999,15 +3004,19 @@ function kcPlanExtras(productId) {
     // "Plan popup / side panel: text per plan", one line per plan
     String(data.panelText || '').split(/\r?\n/).forEach((line) => {
         const colon = line.indexOf(':');
-        if (colon < 0) return;
-        const planId = line.slice(0, colon).trim();
-        // "ID: text", or "ID: heading | text" for a small heading above it
+        const planId = colon < 0 ? '' : line.slice(0, colon).trim();
+        // "ID: text", or "ID: heading | text" for a small heading above it (the first | splits)
         const value = line.slice(colon + 1);
         const bar = value.indexOf('|');
         const heading = bar < 0 ? '' : value.slice(0, bar).trim();
         const text = (bar < 0 ? value : value.slice(bar + 1)).trim();
         if (/^\d+$/.test(planId) && (heading || text)) extras.panelText[planId] = { heading, text };
+        else if (line.trim()) dropped.push(line.trim());
     });
+    if (dropped.length && !window.kcPlanExtrasWarned) {
+        window.kcPlanExtrasWarned = true;
+        console.warn('[KC plans] Plan badges / panel text: lines must start with a selling plan ID and a colon', dropped);
+    }
     return extras;
 }
 
@@ -3186,6 +3195,9 @@ function kcOpenPlanDialog(productId, groupEl, mode, planId, choose, opener) {
         dialog.addEventListener('focusin', placeTip);
         box.appendChild(dialog);
     }
+    // Opened again while its close still slides (kcCloseSheet on a phone): that close is dropped, or its
+    // timer would close this opening (assets/kc-info-sheet.js cancelClose; the desk's read, 28 Nov)
+    if (window.KCSheet && typeof window.KCSheet.cancelClose === 'function') window.KCSheet.cancelClose(dialog);
     dialog.className = `kc-plan-dialog kc-plan-dialog--${mode}`;
     dialog.kcOpener = opener;
 
