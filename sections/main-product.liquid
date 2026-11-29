@@ -107,7 +107,8 @@
         <div class="grid__item product__media-wrapper">
           {% render 'product-media-gallery', variant_images: variant_images, localized_images: kc_gallery_images %}
         </div>
-        <div class="product__info-wrapper grid__item{% if settings.page_width > 1400 and section.settings.media_size == "small" %} product__info-wrapper--extra-padding{% endif %}{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
+        {%- comment -%} #kc-buybox: where the header button lands without JavaScript (sections/header.liquid) {%- endcomment -%}
+        <div id="kc-buybox" class="product__info-wrapper grid__item{% if settings.page_width > 1400 and section.settings.media_size == "small" %} product__info-wrapper--extra-padding{% endif %}{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
           <section
             id="ProductInfo-{{ section.id }}"
             class="product__info-container kc-buybox{% if section.settings.enable_sticky_info %} product__column-sticky{% endif %}"

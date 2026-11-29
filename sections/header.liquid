@@ -680,12 +680,32 @@
       {%- endcomment -%}
 
       {%- if section.settings.show_cta_button and section.settings.cta_text != blank -%}
+        {%- liquid
+          # On the product page the button points to (the Duo), a link to that same page only reloaded it
+          # (Victor, 28 Nov, option A of docs/pdp/HEADER-CTA-PROPOSALS.md): there it takes the visitor to
+          # the plan cards instead (assets/kc-header-cta.js), and without JavaScript to the buybox column
+          # (#kc-buybox, sections/main-product.liquid). The handle comes from the link setting, so a
+          # change of the link in the theme editor moves this behaviour with it.
+          assign kc_cta_href = section.settings.cta_link | default: routes.all_products_collection_url
+          assign kc_cta_on_target = false
+          if request.page_type == 'product' and product and section.settings.cta_link contains '/products/'
+            assign kc_cta_handle = section.settings.cta_link | split: '/products/' | last | split: '?' | first | split: '#' | first
+            if kc_cta_handle == product.handle
+              assign kc_cta_on_target = true
+              assign kc_cta_href = '#kc-buybox'
+            endif
+          endif
+        -%}
         <a
-          href="{{ section.settings.cta_link | default: routes.all_products_collection_url }}"
+          href="{{ kc_cta_href }}"
           class="header__cta-btn karmicare__btn-primary"
+          {%- if kc_cta_on_target %} data-kc-header-plans{% endif %}
         >
           {{ section.settings.cta_text }}
         </a>
+        {%- if kc_cta_on_target -%}
+          <script src="{{ 'kc-header-cta.js' | asset_url }}" defer="defer"></script>
+        {%- endif -%}
       {%- endif -%}
     </div>
   </header>
