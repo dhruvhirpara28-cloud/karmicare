@@ -108,10 +108,46 @@
   scroll-margin-top: calc(var(--kc-navigation-clearance) + 1.6rem);
 }
 
+/* The buybox column, where the header button lands without JavaScript on the product it points to
+   (sections/header.liquid, sections/main-product.liquid): below the bar like the anchors above */
+#kc-buybox {
+  scroll-margin-top: calc(var(--kc-navigation-clearance) + 1.6rem);
+}
+
+/* The header button on that product while the plan cards, the buybox button or the sticky bar carry
+   the action (assets/kc-header-cta.js): it fades out and keeps its place, so the logo and the menu do
+   not move on a phone. On desktop the bar is centred and as wide as its content; there the button
+   leaves it, so no empty space stays in the bar (Victor, 29 Nov). */
+.section-header .header__cta-btn[data-kc-header-plans] {
+  transition: opacity 0.2s ease, visibility 0s linear 0s;
+}
+
+.section-header .header__cta-btn[data-kc-header-plans].kc-cta--away {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+/* On desktop the plan cards sit next to the gallery, on screen as the page opens, so the button starts
+   out of the bar until the script has measured (kc-cta--ready): no button that appears and leaves at
+   every page load */
+@media screen and (min-width: 990px) {
+  .section-header .header__cta-btn[data-kc-header-plans]:not(.kc-cta--ready),
+  .section-header .header__cta-btn[data-kc-header-plans].kc-cta--away {
+    display: none;
+  }
+}
+
 /* Reduced motion: no slide and no fade, the bar and its shadow are there or not */
 @media (prefers-reduced-motion: reduce) {
   .section-header.kc-header-autohide--ready {
     --kc-navigation-slide: 0s;
+    transition: none;
+  }
+
+  .section-header .header__cta-btn[data-kc-header-plans],
+  .section-header .header__cta-btn[data-kc-header-plans].kc-cta--away {
     transition: none;
   }
 }

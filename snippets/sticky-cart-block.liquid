@@ -568,15 +568,27 @@
       }, 0);
     });
 
+    // The plan cards in view and focus on the chosen one. Shared: the bar's Change below and, on the
+    // product the header button points to, that button (assets/kc-header-cta.js, Victor 29 Nov). The
+    // fieldset counts only once Loop shows it; until then the buybox column. Returns whether it found one.
+    if (!window.KCPlans) window.KCPlans = {};
+    if (typeof window.KCPlans.reveal !== 'function') {
+      window.KCPlans.reveal = function () {
+        var fieldset = document.getElementById('loop-selling-plan-fieldset');
+        var plans = fieldset && fieldset.getClientRects().length ? fieldset : document.querySelector('.product__info-container');
+        if (!plans) return false;
+        var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        plans.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+        var checked = plans.querySelector('input[type="radio"]:checked');
+        if (checked) checked.focus({ preventScroll: true });
+        return true;
+      };
+    }
+
     // Change (P7): one place to choose, the buybox plan cards
     bar.querySelector('[data-sc-change]').addEventListener('click', function () {
       setOpen(false);
-      var plans = document.getElementById('loop-selling-plan-fieldset') || document.querySelector('.product__info-container');
-      if (!plans) return;
-      var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      plans.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
-      var checked = plans.querySelector('input[type="radio"]:checked');
-      if (checked) checked.focus({ preventScroll: true });
+      window.KCPlans.reveal();
     });
 
     form.addEventListener('submit', function (event) {
