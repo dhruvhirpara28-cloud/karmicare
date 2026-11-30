@@ -40,12 +40,13 @@ body :is(#shopify-pc__banner, #shopify-pc__prefs__dialog) h2 {
   text-transform: uppercase;
 }
 
+/* Body copy in the KC body-sm role (15px; 20px line desktop, 22px phone), the intro and the choices alike. */
 body :is(#shopify-pc__banner, #shopify-pc__prefs__dialog) p {
   margin: 0;
   padding: 0;
   color: var(--kc-mapped-text-default-body);
-  font-size: var(--kc-responsive-label-lg-text-size);
-  line-height: 1.4;
+  font-size: var(--kc-responsive-body-sm-text-size);
+  line-height: var(--kc-responsive-body-sm-line-height);
 }
 
 body :is(#shopify-pc__banner, #shopify-pc__prefs__dialog) a {
@@ -196,6 +197,27 @@ body #shopify-pc__prefs__dialog #shopify-pc__prefs__header-save:hover {
   background: var(--kc-mapped-surface-accent-default-hover);
 }
 
+/* Accept and Decline both take the KC secondary button style (Victor, 30 Nov): no fill, the control border,
+   KC/Button Secondary hover and pressed (snippets/button-styles.liquid), in the panel and in the banner it
+   falls back to. They stay alike, as the Belgian DPA's cookie checklist asks of accept and refuse. Ids,
+   because Shopify's own rules for these buttons carry an id and classes and its admin colours. */
+body #shopify-pc__prefs__dialog :is(#shopify-pc__prefs__header-accept, #shopify-pc__prefs__header-decline),
+body #shopify-pc__banner :is(#shopify-pc__banner__btn-accept, #shopify-pc__banner__btn-decline) {
+  background: transparent;
+  color: var(--kc-mapped-text-default-heading);
+  border-color: var(--button-kc-secondary-border);
+}
+
+body #shopify-pc__prefs__dialog :is(#shopify-pc__prefs__header-accept, #shopify-pc__prefs__header-decline):hover,
+body #shopify-pc__banner :is(#shopify-pc__banner__btn-accept, #shopify-pc__banner__btn-decline):hover {
+  background: var(--button-kc-secondary-bg-hover);
+}
+
+body #shopify-pc__prefs__dialog :is(#shopify-pc__prefs__header-accept, #shopify-pc__prefs__header-decline):active,
+body #shopify-pc__banner :is(#shopify-pc__banner__btn-accept, #shopify-pc__banner__btn-decline):active {
+  background: var(--button-kc-secondary-bg-pressed);
+}
+
 body #shopify-pc__prefs__dialog .shopify-pc__prefs__scrollable {
   min-height: 0;
   overflow-y: auto;
@@ -307,7 +329,7 @@ body #shopify-pc__prefs__dialog.kc-cookie-panel .shopify-pc__prefs__options {
 
 body #shopify-pc__prefs__dialog.kc-cookie-panel > .shopify-pc__prefs__header-actions {
   flex: none;
-  grid-template-columns: 1fr 1fr 1.5fr;
+  grid-template-columns: 1fr 1fr;
   padding: 8px 16px 12px;
 }
 
@@ -319,11 +341,50 @@ body #shopify-pc__prefs__dialog.kc-cookie-panel #shopify-pc__prefs__header-save 
   grid-column: 1 / -1;
 }
 
-body #shopify-pc__prefs__dialog .kc-cookie-manage {
-  padding-inline: 4px;
-  border-color: transparent;
+/* Title row: COOKIE CONSENT, then Manage preferences (kc-cookie-preferences.js). The row keeps the 40px
+   corner for the close button that the h2 kept before; on narrow screens the link wraps under the title. */
+body #shopify-pc__prefs__dialog.kc-cookie-panel .kc-cookie-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 24px;
+  padding-inline-end: 40px;
+}
+
+body #shopify-pc__prefs__dialog.kc-cookie-panel .kc-cookie-title-row h2 {
+  flex: 0 1 auto;
+  width: auto;
+  padding: 0 !important;
+}
+
+body #shopify-pc__prefs__dialog.kc-cookie-panel .kc-cookie-manage {
+  min-width: 0;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kc-mapped-text-default-heading);
+  font-size: var(--kc-responsive-label-lg-text-size);
+  line-height: var(--kc-responsive-label-lg-line-height);
+  white-space: nowrap;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+body #shopify-pc__prefs__dialog.kc-cookie-panel .kc-cookie-manage:hover {
+  background: none;
+  text-decoration-thickness: 2px;
+}
+
+/* Closed, the text shows three lines and ends in an ellipsis; open, it shows whole. */
+body #shopify-pc__prefs__dialog.kc-cookie-panel .kc-cookie-copy:not(.kc-cookie-copy--open) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
 body #shopify-pc__prefs__dialog .kc-cookie-manage::after {

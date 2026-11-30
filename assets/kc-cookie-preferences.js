@@ -18,30 +18,46 @@
     dialog.setAttribute('aria-modal', 'false');
     const copy = sourceCopy.cloneNode(true);
     copy.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+    copy.classList.add('kc-cookie-copy');
     header.appendChild(copy);
-    dialog.querySelector('h2').textContent = banner.querySelector('h2').textContent;
+    const title = dialog.querySelector('h2');
+    title.textContent = banner.querySelector('h2').textContent;
 
     ['accept', 'decline'].forEach((action) => {
       const source = banner.querySelector(`#shopify-pc__banner__btn-${action}`);
       const target = dialog.querySelector(`#shopify-pc__prefs__header-${action}`);
       if (source && target) target.textContent = source.textContent;
     });
+    // Decline first, Accept last (Victor, 30 Nov). Shopify binds both by id, so moving them is safe.
+    const accept = dialog.querySelector('#shopify-pc__prefs__header-accept');
+    const decline = dialog.querySelector('#shopify-pc__prefs__header-decline');
+    if (accept && decline) actions.insertBefore(decline, accept);
 
+    // Manage preferences sits in the header row, right after the title (Victor, 30 Nov). Closed, the text
+    // shows three lines; opening it shows the whole text and the choices.
     const manage = document.createElement('button');
     manage.type = 'button';
     manage.className = 'kc-cookie-manage';
     manage.textContent = sourceManage.textContent;
     manage.id = sourceManage.id;
     sourceManage.removeAttribute('id');
+    const titleRow = document.createElement('div');
+    titleRow.className = 'kc-cookie-title-row';
+    title.before(titleRow);
+    titleRow.append(title, manage);
+    const links = copy.querySelectorAll('a');
     options.id = 'kc-cookie-options';
-    manage.setAttribute('aria-controls', options.id);
+    copy.id = 'kc-cookie-copy';
+    manage.setAttribute('aria-controls', `${options.id} ${copy.id}`);
     const setExpanded = (value) => {
       manage.setAttribute('aria-expanded', String(value));
+      copy.classList.toggle('kc-cookie-copy--open', value);
+      // Links in the clipped part of the text cannot take focus until the text is open.
+      links.forEach((link) => (value ? link.removeAttribute('tabindex') : link.setAttribute('tabindex', '-1')));
       options.hidden = !value;
       save.hidden = !value;
     };
     manage.addEventListener('click', () => setExpanded(manage.getAttribute('aria-expanded') !== 'true'));
-    actions.insertBefore(manage, save);
     dialog.appendChild(actions);
     setExpanded(expanded);
 
