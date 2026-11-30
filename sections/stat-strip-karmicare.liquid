@@ -16,11 +16,15 @@
   {%- assign h_border_alpha = section.settings.border_opacity | divided_by: 100.0 -%}
   {%- assign v_divider_alpha = section.settings.divider_opacity | divided_by: 100.0 -%}
 
+  {%- comment -%}
+    The lines sit on the full-width section box, not on .page-width, so they run as far as the
+    full-bleed stat row on wide screens.
+  {%- endcomment -%}
   {%- if section.settings.show_top_border -%}
-    #shopify-section-{{ section.id }} .page-width { border-top: 1px solid rgba(var(--color-foreground), {{ h_border_alpha }}); }
+    #shopify-section-{{ section.id }} .stat-strip-karmicare { border-top: 1px solid rgba(var(--color-foreground), {{ h_border_alpha }}); }
   {%- endif -%}
   {%- if section.settings.show_bottom_border -%}
-    #shopify-section-{{ section.id }} .page-width { border-bottom: 1px solid rgba(var(--color-foreground), {{ h_border_alpha }}); }
+    #shopify-section-{{ section.id }} .stat-strip-karmicare { border-bottom: 1px solid rgba(var(--color-foreground), {{ h_border_alpha }}); }
   {%- endif -%}
 
   {%- unless section.settings.show_dividers -%}
@@ -29,7 +33,7 @@
 
   /* Day Mode */
   {%- if section.settings.border_color_day != blank -%}
-    body.day-mode #shopify-section-{{ section.id }} .page-width { border-color: {{ section.settings.border_color_day | color_modify: 'alpha', h_border_alpha }}; }
+    body.day-mode #shopify-section-{{ section.id }} .stat-strip-karmicare { border-color: {{ section.settings.border_color_day | color_modify: 'alpha', h_border_alpha }}; }
   {%- endif -%}
   {%- if section.settings.divider_color_day != blank -%}
     body.day-mode #shopify-section-{{ section.id }} .stat-strip-karmicare__item::after { background-color: {{ section.settings.divider_color_day | color_modify: 'alpha', v_divider_alpha }}; }
@@ -46,7 +50,7 @@
 
   /* Night Mode */
   {%- if section.settings.border_color_night != blank -%}
-    body.night-mode #shopify-section-{{ section.id }} .page-width { border-color: {{ section.settings.border_color_night | color_modify: 'alpha', h_border_alpha }}; }
+    body.night-mode #shopify-section-{{ section.id }} .stat-strip-karmicare { border-color: {{ section.settings.border_color_night | color_modify: 'alpha', h_border_alpha }}; }
   {%- endif -%}
   {%- if section.settings.divider_color_night != blank -%}
     body.night-mode #shopify-section-{{ section.id }} .stat-strip-karmicare__item::after { background-color: {{ section.settings.divider_color_night | color_modify: 'alpha', v_divider_alpha }}; }
